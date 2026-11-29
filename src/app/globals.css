@@ -886,3 +886,5 @@ html[data-hidden='true'] .ping-ring {
     display: none;
   }
 }
+
+:root { --font-sans: 'Fira Sans'; --font-mono: 'Fira Code'; }
