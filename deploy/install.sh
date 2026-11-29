@@ -161,21 +161,22 @@ echo "n8n $("$N8N_BIN" --version 2>/dev/null | head -n1)"
 id "$N8N_USER" >/dev/null 2>&1 || useradd --system --home-dir "$N8N_DATA" --shell /usr/sbin/nologin "$N8N_USER"
 mkdir -p "$N8N_DATA"; chown "$N8N_USER:$N8N_USER" "$N8N_DATA"; chmod 750 "$N8N_DATA"
 
-# n8n.env is written once. The encryption key must never change, or saved credentials stop working.
-if [ ! -f "$N8N_DATA/n8n.env" ]; then
-  (
-    umask 077
-    {
-      echo "N8N_ENCRYPTION_KEY='$(openssl rand -hex 24)'"
-      if [ -n "$N8N_DOMAIN" ]; then
-        echo "N8N_HOST='$N8N_DOMAIN'"; echo "N8N_PROTOCOL='https'"; echo "WEBHOOK_URL='https://$N8N_DOMAIN/'"
-      else
-        echo "N8N_SECURE_COOKIE='false'"
-      fi
-    } > "$N8N_DATA/n8n.env"
-  )
-  chown "$N8N_USER:$N8N_USER" "$N8N_DATA/n8n.env"; chmod 600 "$N8N_DATA/n8n.env"
-fi
+# n8n.env: the encryption key is created once and kept forever (if it changed, saved credentials would stop working).
+# The address lines are rewritten on every run so adding N8N_DOMAIN later works.
+KEY_LINE="$(grep '^N8N_ENCRYPTION_KEY=' "$N8N_DATA/n8n.env" 2>/dev/null || true)"
+[ -n "$KEY_LINE" ] || KEY_LINE="N8N_ENCRYPTION_KEY='$(openssl rand -hex 24)'"
+(
+  umask 077
+  {
+    echo "$KEY_LINE"
+    if [ -n "$N8N_DOMAIN" ]; then
+      echo "N8N_HOST='$N8N_DOMAIN'"; echo "N8N_PROTOCOL='https'"; echo "WEBHOOK_URL='https://$N8N_DOMAIN/'"
+    else
+      echo "N8N_SECURE_COOKIE='false'"
+    fi
+  } > "$N8N_DATA/n8n.env"
+)
+chown "$N8N_USER:$N8N_USER" "$N8N_DATA/n8n.env"; chmod 600 "$N8N_DATA/n8n.env"
 
 cat > /etc/systemd/system/n8n.service <<EOF
 [Unit]
