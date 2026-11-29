@@ -216,7 +216,7 @@ wait_n8n() { local i; for i in $(seq 1 60); do curl -fsS -o /dev/null "http://12
 # Import while n8n is stopped (CLI and server must not use the database at the same time).
 systemctl stop n8n 2>/dev/null || true
 
-TMP="$(mktemp -d)"; chmod 700 "$TMP"
+TMP="$(mktemp -d)"; chown "$N8N_USER:$N8N_USER" "$TMP"; chmod 700 "$TMP"   # private, only the n8n user can open it
 trap 'rm -rf "$TMP"' EXIT
 
 say "Creating the n8n login \"Supabase Leads DB\" from deploy/.env"
