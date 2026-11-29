@@ -209,7 +209,7 @@ systemctl enable n8n >/dev/null 2>&1
 
 n8n_cli() {
   runuser -u "$N8N_USER" -- env HOME="$N8N_DATA" N8N_USER_FOLDER="$N8N_DATA" \
-    bash -c 'set -a; . "$N8N_USER_FOLDER/n8n.env"; set +a; exec n8n "$@"' _ "$@"
+    bash -c 'cd "$N8N_USER_FOLDER" && set -a && . ./n8n.env && set +a && exec n8n "$@"' _ "$@"
 }
 wait_n8n() { local i; for i in $(seq 1 60); do curl -fsS -o /dev/null "http://127.0.0.1:$N8N_PORT/healthz" 2>/dev/null && return 0; sleep 2; done; return 1; }
 
@@ -230,14 +230,14 @@ node -e '
   require("fs").writeFileSync(process.argv[1], JSON.stringify(cred));
 ' "$TMP/credentials.json"
 chown "$N8N_USER" "$TMP/credentials.json"
-n8n_cli import:credentials --input="$TMP/credentials.json" >/dev/null 2>&1 || die "n8n could not import the database login. Run it by hand to see why: n8n import:credentials"
+n8n_cli import:credentials --input="$TMP/credentials.json" || die "n8n could not import the database login (the n8n message is printed above)."
 
 say "Importing the workflows"
 ids=()
 for f in "$SRC_DIR"/n8n/workflows/*.json; do
   [ -e "$f" ] || continue
   cp "$f" "$TMP/"; chown "$N8N_USER" "$TMP/$(basename "$f")"
-  if n8n_cli import:workflow --input="$TMP/$(basename "$f")" >/dev/null 2>&1; then
+  if n8n_cli import:workflow --input="$TMP/$(basename "$f")" >/dev/null; then
     id="$(node -p 'const w=require(process.argv[1]); String(Array.isArray(w)?w[0].id:w.id)' "$f")"
     ids+=("$id")
   else
