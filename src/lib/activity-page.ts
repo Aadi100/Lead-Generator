@@ -35,7 +35,6 @@ export function parseKinds(v: string | null): FeedKind[] {
 
 function leadHref(r: Row): string {
   const id = String(r.id ?? '');
-  if (r.lead_kind === 'trade') return `/trading/${r.trade_side === 'seller' ? 'sellers' : 'buyers'}?lead=${id}`;
   return `/leads?lead=${id}`;
 }
 
@@ -62,7 +61,7 @@ export async function fetchFeedPage(kinds: FeedKind[], before: string | null, li
     );
 
   if (want('lead')) {
-    let q = supabase.from('leads').select('id,title,source,source_detail,lead_kind,trade_side,created_at').order('created_at', { ascending: false }).limit(limit);
+    let q = supabase.from('leads').select('id,title,source,source_detail,lead_kind,created_at').neq('lead_kind', 'trade').order('created_at', { ascending: false }).limit(limit);
     if (before) q = q.lt('created_at', before);
     run('leads', q, (r) => ({
       id: `lead-${r.id}`,

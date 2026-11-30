@@ -68,8 +68,9 @@ export function stateToQuery(s: LeadsState): string {
   return str ? `?${str}` : '';
 }
 
-export function isServiceLead(l: Lead): boolean {
-  return l.lead_kind !== 'trade';
+/** Rows left over from the removed game-trading feature stay in the database, but are never shown. */
+export function isServiceRow(row: Record<string, unknown>): boolean {
+  return row.lead_kind !== 'trade';
 }
 
 /** Everything except the status tab, so tab counts stay meaningful. */

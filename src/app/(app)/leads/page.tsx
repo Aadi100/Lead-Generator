@@ -12,7 +12,7 @@ import { chipFor, useLeadLinks, type AlsoSeenChip } from '@/lib/lead-identity';
 import {
   DEFAULT_STATE,
   hasActiveFilters,
-  isServiceLead,
+  isServiceRow,
   matchesFilters,
   parseState,
   sortLeads,
@@ -150,8 +150,9 @@ function LeadsView() {
       }
       const rows = data ?? [];
       rows.forEach((row) => {
+        if (!isServiceRow(row as Record<string, unknown>)) return;
         const lead = normalizeLead(row as Record<string, unknown>);
-        if (isServiceLead(lead)) byId.set(lead.id, lead);
+        byId.set(lead.id, lead);
       });
       if (from === 0) {
         const first = Array.from(byId.values());
@@ -180,8 +181,8 @@ function LeadsView() {
     const channel = supabase
       .channel(`leads-live-${Math.random().toString(36).slice(2, 8)}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'leads' }, (payload) => {
+        if (!isServiceRow(payload.new as Record<string, unknown>)) return;
         const lead = normalizeLead(payload.new as Record<string, unknown>);
-        if (!isServiceLead(lead)) return;
         if (leadsRef.current.some((l) => l.id === lead.id)) return;
         setLeads((cur) => (cur.some((l) => l.id === lead.id) ? cur : [lead, ...cur]));
         markFresh(lead.id);

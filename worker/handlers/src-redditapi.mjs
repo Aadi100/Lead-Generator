@@ -1,12 +1,11 @@
 import { log } from '../lib/log.mjs';
-import { getSetting } from '../lib/settings.mjs';
 import { fetchJson } from '../lib/http-fetch.mjs';
 import { insertLeads } from '../lib/leads-db.mjs';
 import {
-  getIntegrations, loadScorer, loadTrade, recordStatus, backoffActive, startBackoff, explainHttp, prepareLead, makeTask,
+  getIntegrations, loadScorer, recordStatus, backoffActive, startBackoff, explainHttp, prepareLead, makeTask,
 } from '../lib/src-common.mjs';
 import {
-  SERVICE_QUERIES, tradeRedditQueries, userAgent, basicAuth, searchUrl, collectPosts, candidatesFrom, buildRedditLeads,
+  SERVICE_QUERIES, userAgent, basicAuth, searchUrl, collectPosts, candidatesFrom, buildRedditLeads,
 } from '../lib/src-redditapi.mjs';
 
 const tokenCache = { fp: null, token: null, exp: 0 };
@@ -52,11 +51,7 @@ export async function runRedditApi(deps = {}) {
     return res;
   };
 
-  const trading = d.trading || (await getSetting('trading'));
-  const queries = [
-    ...SERVICE_QUERIES.map((q) => ({ kind: 'service', q })),
-    ...(trading.enabled ? tradeRedditQueries(trading).map((q) => ({ kind: 'trade', q })) : []),
-  ];
+  const queries = SERVICE_QUERIES.map((q) => ({ kind: 'service', q }));
   const responses = [];
   let failure = null;
   for (const qd of queries) {
@@ -66,9 +61,8 @@ export async function runRedditApi(deps = {}) {
   }
 
   const scorer = d.scorer || (await loadScorer());
-  const trade = 'trade' in d ? d.trade : await loadTrade();
   const { posts, authorCounts } = collectPosts(responses);
-  const cands = candidatesFrom(posts, { scorer, trade });
+  const cands = candidatesFrom(posts, { scorer });
 
   const profiles = {};
   for (const c of cands.slice(0, MAX_PROFILES)) {

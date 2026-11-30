@@ -41,9 +41,9 @@ n8n start          # http://localhost:5678
 2. **Workflows > Import from file**: import every file in [n8n/workflows/](n8n/workflows). Open any Postgres node and pick the `Supabase Leads DB` credential if it is not already selected.
 3. Click **Publish** on each workflow that does not need a key.
 
-Run `supabase/schema-v3.sql` as well (game trading columns and settings rows).
+Run `supabase/schema-v3.sql` as well.
 
-## Step 4. Worker (writing, sending, replies, alerts, trading, API-key sources)
+## Step 4. Worker (writing, sending, replies, alerts, API-key sources)
 
 The worker is a small program on your PC that does everything the dashboard cannot do safely in the browser. Keep it running.
 
@@ -70,9 +70,7 @@ Open **Settings** in the dashboard and fill in, in this order:
 
 **Targeting** (Settings > Targeting) tells every source what you want: words and phrases to look for, project topics, words to skip, a smallest budget, and a plain description of your work and the jobs you want. Press **Suggest keywords from my descriptions** to get a starting list. The scrapers read these settings on every run, so changes apply within about 30 minutes with no restart. Posts that match only your own words show up under the category **Other**. Your words also raise a lead's **Best match** score and shape the pitch. Your skip words hide posts, and a budget below your minimum lowers the score without hiding the lead.
 
-**Game trading** (Settings > Trading): list what you sell and what you want to buy (game, item type such as account, boosting or top-up, keywords, price limit). Lead Radar then finds buyers for what you sell and sellers for what you want in public Reddit trading communities. Each post is read for game, item, price and side, checked for scam signs (stolen accounts, pay first, no middleman) and matched to your list. **Suggest what I can sell** compares buyer and seller posts to show where demand beats supply. Selling accounts often breaks game publishers' rules; that risk is yours.
-
-**Capture** (the Capture page) is for sites that cannot be read automatically: Eldorado, G2G, Z2U, FunPay, PlayerAuctions, forums. Drag the "Send to Lead Radar" bookmark to your bookmarks bar, open the page yourself, click it, review what it found, and save. Or paste text into the paste box.
+**Capture** (the Capture page) is for sites that cannot be read automatically: Fiverr, Upwork, forums. Drag the "Send to Lead Radar" bookmark to your bookmarks bar, open the page yourself, click it, review what it found, and save. Or paste text into the paste box.
 
 **Connections** (Settings > Connections) is where the optional API keys go: Serper (Google search), X, the Reddit API, and Upwork alerts through your inbox. Each has a Test connection button. Alert email and WhatsApp details go in Settings > Alerts.
 
@@ -102,9 +100,9 @@ Safety rules the worker always enforces: nothing is sent unless you pressed Send
 |---|---|
 | System - Heartbeat | Every 5 minutes writes `n8n_status.last_seen` so the dashboard can show that n8n is alive |
 | System - Failure alerts | The error workflow of all the others. Records the last failure in `n8n_status` and posts it to your alert channels (Settings > Alerts, only when alerts are enabled; the same error is reported at most once an hour) |
-| Daily summary | 08:00 (n8n's timezone): new leads, strong matches, trade matches, drafts, replies, tasks due, open deals, best three leads, sent to your alert channels |
+| Daily summary | 08:00 (n8n's timezone): new leads, strong matches, drafts, replies, tasks due, open deals, best three leads, sent to your alert channels |
 | Reminders - Follow up and keep moving | Hourly: makes a task for every lead pitched 3+ days ago with no reply (and no email sequence running), and a high-priority task for every lead that replied 2+ days ago and went quiet |
-| Capture - Send anything to Lead Radar | `POST http://localhost:5678/webhook/capture` with `{"text": "...", "url": "...", "kind": "trade"}` or `{"items": [...]}`. The worker reads it like the Capture page, so a phone shortcut or another tool can send leads in |
+| Capture - Send anything to Lead Radar | `POST http://localhost:5678/webhook/capture` with `{"text": "...", "url": "..."}` or `{"items": [...]}`. The worker reads it like the Capture page, so a phone shortcut or another tool can send leads in |
 
 ### More worker sources (added later)
 

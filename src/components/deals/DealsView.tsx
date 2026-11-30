@@ -7,7 +7,7 @@ import { useShell } from '@/components/AppShell';
 import { Badge, Banner, Button, Card, CountUp, EmptyState, Reveal, Select, SegmentedControl, Skeleton, SkeletonRows, StatTile, Stagger, Table, THead, Th, Tr, Td, cx, type Tone } from '@/components/ui';
 import { DealsIcon, ListIcon, GridIcon, PlusIcon } from '@/components/Icons';
 import { fmtDateTime, timeAgo } from '@/lib/format';
-import { DEAL_STAGES, DEAL_STAGE_LABEL, type Deal, type DealKind, type DealStage } from '@/lib/types-platform';
+import { DEAL_STAGES, DEAL_STAGE_LABEL, type Deal, type DealStage } from '@/lib/types-platform';
 import { STAGE_HINT, computeKpis, dealsToCsv, downloadCsv, fetchDeals, fetchLeadById, inputFromLead, moveDeal, money, monthlySeries, profitOf, type DealInput } from '@/lib/deals-data';
 import ShowDetails from '@/components/ShowDetails';
 import DealDrawer from './DealDrawer';
@@ -38,8 +38,6 @@ export default function DealsView() {
   const [overStage, setOverStage] = useState<DealStage | null>(null);
 
   const view = sp.get('view') === 'board' ? 'board' : 'table';
-  const kindParam = sp.get('kind');
-  const kind: 'all' | DealKind = kindParam === 'service' || kindParam === 'trade' ? kindParam : 'all';
 
   const setParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -100,7 +98,7 @@ export default function DealsView() {
     }
   };
 
-  const visible = useMemo(() => (deals ?? []).filter((d) => kind === 'all' || d.kind === kind), [deals, kind]);
+  const visible = useMemo(() => deals ?? [], [deals]);
   const kpis = useMemo(() => computeKpis(visible), [visible]);
   const series = useMemo(() => monthlySeries(visible), [visible]);
   const currency = useMemo(() => {
@@ -209,13 +207,6 @@ export default function DealsView() {
             { id: 'board', label: 'Board', icon: <GridIcon className="h-4 w-4" /> },
           ]}
         />
-        <div className="w-44">
-          <Select aria-label="Filter by kind" value={kind} onChange={(e) => setParams({ kind: e.target.value === 'all' ? null : e.target.value })}>
-            <option value="all">All deals</option>
-            <option value="service">Services</option>
-            <option value="trade">Game trades</option>
-          </Select>
-        </div>
         <span className="ml-auto text-[13px] text-fg-subtle" role="status">
           {loading ? 'Loading' : `${visible.length} deal${visible.length === 1 ? '' : 's'}`}
         </span>
@@ -226,8 +217,8 @@ export default function DealsView() {
       ) : visible.length === 0 ? (
         <EmptyState
           icon={<DealsIcon className="h-5 w-5" />}
-          title={(deals ?? []).length === 0 ? 'No deals yet' : 'No deals of this kind'}
-          text={(deals ?? []).length === 0 ? 'Add a deal when a lead turns into real work or a trade. You can also start one from any lead or contact.' : 'Change the kind filter to see the others.'}
+          title="No deals yet"
+          text="Add a deal when a lead turns into real work. You can also start one from any lead or contact."
           action={
             <Button variant="primary" onClick={openNew}>
               New deal
@@ -261,7 +252,7 @@ export default function DealsView() {
                       >
                         {d.title}
                       </button>
-                      <p className="truncate text-xs text-fg-subtle">{[d.kind === 'trade' ? 'Game trade' : 'Service', d.company, d.contact].filter(Boolean).join(' / ')}</p>
+                      <p className="truncate text-xs text-fg-subtle">{[d.company, d.contact].filter(Boolean).join(' / ')}</p>
                     </Td>
                     <Td>
                       <StageBadge stage={d.stage} />
@@ -350,7 +341,6 @@ export default function DealsView() {
                           <p className="line-clamp-2 text-sm font-medium text-fg">{d.title}</p>
                           {(d.company || d.contact) && <p className="mt-0.5 truncate text-xs text-fg-subtle">{[d.company, d.contact].filter(Boolean).join(' / ')}</p>}
                           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                            {d.kind === 'trade' && <span className="text-xs text-fg-subtle">Game trade</span>}
                             {d.value !== null && <span className="font-num text-xs text-fg">{money(d.value, d.currency)}</span>}
                           </div>
                         </button>

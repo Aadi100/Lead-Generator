@@ -10,9 +10,8 @@ import OutcomeList, { type OutcomeRow } from './OutcomeList';
 type KindChoice = 'auto' | ForceKind;
 
 const KIND_OPTIONS: { value: KindChoice; label: string; hint: string }[] = [
-  { value: 'auto', label: 'Let Lead Radar decide', hint: 'It checks whether the text is a game trade or a service request.' },
-  { value: 'trade', label: 'Game trade', hint: 'Buying or selling accounts, boosting, top-ups, items.' },
-  { value: 'service', label: 'Service request', hint: 'Someone who wants a website, app or design made.' },
+  { value: 'auto', label: 'Check it for me', hint: 'It only adds text that reads like someone asking for a website, app or design.' },
+  { value: 'service', label: 'Add it anyway', hint: 'Skips the checks and adds it as a lead.' },
 ];
 
 export default function PasteCard() {
@@ -79,7 +78,7 @@ export default function PasteCard() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               rows={7}
-              placeholder={'WTS Valorant account, Radiant rank, 40 skins, $120, middleman ok\n---\nLooking to buy a Fortnite OG account under $150'}
+              placeholder={'Looking for a developer to build a booking website, budget $800\n---\nNeed a logo and landing page designed for my startup'}
               className={inputCls}
             />
           </Field>
@@ -92,7 +91,7 @@ export default function PasteCard() {
               <input id="paste-link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" inputMode="url" className={inputCls} />
               {!linkOk && <p className="mt-1 text-xs text-danger">Use a full link that starts with http:// or https://.</p>}
             </Field>
-            <Field label="Where is it from? (optional)" htmlFor="paste-source" hint="For example Reddit: r/GameTrade.">
+            <Field label="Where is it from? (optional)" htmlFor="paste-source" hint="For example Reddit: r/forhire.">
               <input id="paste-source" value={source} onChange={(e) => setSource(e.target.value)} maxLength={60} className={inputCls} />
             </Field>
           </div>

@@ -6,10 +6,8 @@ export const STATUSES = ['New', 'Pitched', 'Replied', 'Won', 'Lost', 'Ignored'] 
 export type Status = (typeof STATUSES)[number];
 
 export type TrustLevel = 'High' | 'Medium' | 'Low';
-export type LeadKind = 'request' | 'prospect' | 'trade';
-export const LEAD_KINDS: readonly LeadKind[] = ['request', 'prospect', 'trade'];
-export type TradeSide = 'buyer' | 'seller';
-export type SideFilter = 'All' | TradeSide;
+export type LeadKind = 'request' | 'prospect';
+export const LEAD_KINDS: readonly LeadKind[] = ['request', 'prospect'];
 export type EnrichStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped';
 
 export type EmailStatus = 'valid' | 'role' | 'guessed' | 'no_mx' | 'disposable' | 'invalid_syntax' | 'unknown';
@@ -76,16 +74,6 @@ export type Lead = {
   pitched_at: string | null;
   replied_at: string | null;
   outcome_note: string | null;
-  trade_side: TradeSide | null;
-  game: string | null;
-  item_type: string | null;
-  trade_match: string | null;
-  price_verdict: 'below' | 'fair' | 'above' | null;
-  price_pct: number | null;
-  market_median: number | null;
-  market_samples: number | null;
-  market_basis: 'sold' | 'asking' | null;
-  stock_item_id: string | null;
   learned_score: number | null;
   learned_reasons: LearnedReason[];
   learned_weight: number | null;
@@ -103,9 +91,6 @@ export type Filters = {
   trust: TrustFilter;
   sort: SortKey;
   kind: LeadKind;
-  side: SideFilter;
-  game: string;
-  item: string;
 };
 
 export const DEFAULT_FILTERS: Filters = {
@@ -116,9 +101,6 @@ export const DEFAULT_FILTERS: Filters = {
   trust: 'All',
   sort: 'newest',
   kind: 'request',
-  side: 'All',
-  game: 'All',
-  item: 'All',
 };
 
 export type OutreachStatus = 'draft' | 'queued' | 'sending' | 'scheduled' | 'sent' | 'failed' | 'cancelled' | 'replied';
@@ -195,16 +177,13 @@ export type JobType =
   | 'draft_proposal_summary'
   | 'suggest_keywords'
   | 'test_integration'
-  | 'trade_scan'
-  | 'suggest_trading'
   | 'quick_add'
   | 'source_indiehackers'
   | 'source_producthunt'
   | 'source_linkedin'
   | 'source_fiverr'
   | 'source_upwork'
-  | 'prospect_places'
-  | 'recompute_price_market';
+  | 'prospect_places';
 
 export type Job = {
   id: string;
@@ -343,72 +322,11 @@ export type TargetingSettings = {
 
 export type FitState = { profile_at: string | null; filters_at: string | null };
 
-export const ITEM_TYPES = ['account', 'boosting', 'top-up', 'currency', 'items', 'keys', 'other'] as const;
-export type ItemType = (typeof ITEM_TYPES)[number];
-
-export type TradeEntry = {
-  id: string;
-  label: string;
-  game: string;
-  item_type: string;
-  keywords: string[];
-  price: number | null;
-};
-
-export type TradingSuggestion = {
-  title: string;
-  why: string;
-  game: string;
-  item_type: string;
-  basis: 'observed' | 'general knowledge';
-  confidence: 'high' | 'medium' | 'low';
-};
-
-export type TradingSuggestions = {
-  generated_at: string | null;
-  mode: 'claude' | 'heuristic';
-  notes: string;
-  items: TradingSuggestion[];
-};
-
-export type TradingSettings = {
-  enabled: boolean;
-  i_sell: TradeEntry[];
-  i_want: TradeEntry[];
-  games: string[];
-  extra_subreddits: string[];
-  suggestions: TradingSuggestions | null;
-  last_run: string | null;
-  last_result: Record<string, unknown> | string | null;
-  updated_at: string | null;
-};
-
-export type TradeMarketRow = {
-  game: string;
-  item_type: string;
-  wanted: number;
-  offered: number;
-  median_price: number | null;
-  ratio: number | null;
-};
-
-export type TradeMarket = {
-  generated_at: string | null;
-  days: number;
-  rows: TradeMarketRow[];
-  totals: { trade_leads: number };
-};
-
-export type TradeState = {
-  reddit_last_run: string | null;
-  subs_ok: string[];
-};
-
 export type IntegrationName = 'serper' | 'x' | 'reddit_api' | 'upwork_inbox' | 'producthunt' | 'indiehackers' | 'linkedin' | 'fiverr' | 'places';
 export type IntegrationStatus = { ok: boolean; checked_at: string | null; message: string };
 
 export type IntegrationsSettings = {
-  serper: { enabled: boolean; api_key: string; services: boolean; trading: boolean; indiehackers: boolean; linkedin: boolean; fiverr: boolean };
+  serper: { enabled: boolean; api_key: string; services: boolean; indiehackers: boolean; linkedin: boolean; fiverr: boolean };
   producthunt: { enabled: boolean; token: string };
   x: { enabled: boolean; bearer_token: string };
   reddit_api: { enabled: boolean; client_id: string; client_secret: string; username: string };
@@ -446,9 +364,6 @@ export type SettingsMap = {
   ai: AiSettings;
   prospecting: ProspectingSettings;
   targeting: TargetingSettings;
-  trading: TradingSettings;
-  trade_market: TradeMarket;
-  trade_state: TradeState;
   integrations: IntegrationsSettings;
   writing_rules: WritingRules;
   filter_learning: FilterLearning;

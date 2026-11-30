@@ -8,7 +8,7 @@ export const CONTACT_LEAD_CAP = 5000; // loaded 1000 at a time (the server retur
 const LEAD_COLUMNS = [
   'id', 'title', 'url', 'source', 'source_detail', 'status', 'created_at', 'posted_at', 'pitched_at', 'replied_at', 'lead_kind',
   'category', 'author', 'contact', 'website', 'company_name', 'owner_name', 'owner_title', 'emails', 'phones', 'socials',
-  'best_email', 'best_email_status', 'budget_amount', 'budget', 'fit_score', 'trust_score', 'trust_level', 'game', 'item_type', 'trade_side',
+  'best_email', 'best_email_status', 'budget_amount', 'budget', 'fit_score', 'trust_score', 'trust_level',
 ].join(',');
 
 export type OutreachState = 'replied' | 'sent' | 'scheduled' | 'draft' | 'failed' | 'none';

@@ -6,7 +6,7 @@ import { sanitizeSetting } from './settings';
 import { buildRows, n8nOnline, parseN8n, workerOnline, type LeadRow, type N8nStatus, type SourceContext, type SourceRow } from './sources-model';
 import type { SettingsMap } from './types';
 
-const KEYS = ['integrations', 'trade_state', 'trading', 'prospecting', 'worker_status', 'imap', 'sending', 'n8n_status'];
+const KEYS = ['integrations', 'prospecting', 'worker_status', 'imap', 'sending', 'n8n_status'];
 
 export type SourcesData = {
   loading: boolean;
@@ -35,7 +35,7 @@ export function useSourcesData(): SourcesData {
     const loadLeads = async () => {
       const all: LeadRow[] = [];
       for (let from = 0; from < 5000; from += 1000) {
-        const r = await supabase.from('leads').select('source,source_detail,lead_kind,trust_score,created_at').order('created_at', { ascending: false }).range(from, from + 999);
+        const r = await supabase.from('leads').select('source,source_detail,lead_kind,trust_score,created_at').neq('lead_kind', 'trade').order('created_at', { ascending: false }).range(from, from + 999);
         if (r.error) return { data: null, error: r.error };
         all.push(...((r.data ?? []) as LeadRow[]));
         if ((r.data ?? []).length < 1000) break;
@@ -68,12 +68,10 @@ export function useSourcesData(): SourcesData {
 
   return useMemo(() => {
     const integrations = sanitizeSetting('integrations', raw.integrations);
-    const trading = sanitizeSetting('trading', raw.trading);
     const prospecting = sanitizeSetting('prospecting', raw.prospecting);
     const worker = sanitizeSetting('worker_status', raw.worker_status);
     const imap = sanitizeSetting('imap', raw.imap);
     const sending = sanitizeSetting('sending', raw.sending);
-    const tradeState = sanitizeSetting('trade_state', raw.trade_state);
     const n8n = raw.n8n_status ? parseN8n(raw.n8n_status) : emptyN8n;
     const ctx: SourceContext = {
       now,
@@ -81,10 +79,8 @@ export function useSourcesData(): SourcesData {
       n8nOnline: n8nOnline(n8n, now),
       workerOnline: workerOnline(worker, now),
       integrations,
-      trading,
       prospecting,
       imapReady: imap.enabled && !!imap.host && !!imap.user && !!imap.pass,
-      tradeState,
     };
     const rows = buildRows(leads, ctx);
     return {

@@ -6,16 +6,16 @@ import { usePathname, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { enqueueJob } from '@/lib/jobs';
 import type { JobType } from '@/lib/types';
-import { ArrowRightIcon, CheckIcon, LeadsIcon, MonitorIcon, MoonIcon, PauseIcon, PlayIcon, RefreshIcon, SearchIcon, SettingsIcon, SparkIcon, SunIcon, TasksIcon, TradingIcon } from '@/components/Icons';
+import { ArrowRightIcon, CheckIcon, LeadsIcon, MonitorIcon, MoonIcon, PauseIcon, PlayIcon, RefreshIcon, SearchIcon, SettingsIcon, SunIcon, TasksIcon } from '@/components/Icons';
 import { Kbd, cx, useOverlay, usePresence } from '@/components/ui';
 import { useTheme } from '@/components/theme/ThemeProvider';
-import { ALL_ITEMS, groupOf, SETTINGS_TABS } from './nav';
+import { ALL_ITEMS, SETTINGS_TABS } from './nav';
 import { requestNewTask } from './TopbarMenus';
 
 type EntryGroup = 'Leads' | 'Pages' | 'Settings' | 'Actions';
 type Entry = { id: string; group: EntryGroup; label: string; hint?: string; icon: JSX.Element; keywords?: string; run: () => void | Promise<void> };
 
-type LeadHit = { id: string; title: string; source: string | null; status: string | null; lead_kind: string | null; trade_side: string | null };
+type LeadHit = { id: string; title: string; source: string | null; status: string | null };
 
 const GROUP_ORDER: EntryGroup[] = ['Leads', 'Actions', 'Pages', 'Settings'];
 const ic = 'h-4 w-4';
@@ -58,7 +58,7 @@ export default function CommandPalette({
     if (q.length === 1) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      let req = supabase.from('leads').select('id,title,source,status,lead_kind,trade_side').order('created_at', { ascending: false });
+      let req = supabase.from('leads').select('id,title,source,status').order('created_at', { ascending: false });
       req = q ? req.ilike('title', `%${q}%`).limit(8) : req.limit(5);
       const { data, error } = await req;
       if (!cancelled) setLeads(error ? [] : ((data ?? []) as LeadHit[]));
@@ -89,7 +89,7 @@ export default function CommandPalette({
   const entries = useMemo<Entry[]>(() => {
     const list: Entry[] = [];
     for (const l of leads) {
-      const href = l.lead_kind === 'trade' ? `/trading/${l.trade_side === 'seller' ? 'sellers' : 'buyers'}?lead=${l.id}` : `/leads?lead=${l.id}`;
+      const href = `/leads?lead=${l.id}`;
       list.push({ id: `lead-${l.id}`, group: 'Leads', label: l.title, hint: [l.source, l.status].filter(Boolean).join(' · '), icon: <LeadsIcon className={ic} />, run: () => go(href) });
     }
     list.push(
@@ -97,8 +97,6 @@ export default function CommandPalette({
       { id: 'a-task', group: 'Actions', label: 'New task', icon: <TasksIcon className={ic} />, keywords: 'todo follow-up reminder add create', run: () => { onClose(); requestNewTask(); } },
       { id: 'a-lead', group: 'Actions', label: 'Add a lead (Capture)', icon: <ArrowRightIcon className={ic} />, keywords: 'paste bookmarklet new lead', run: () => go('/capture') },
       { id: 'a-deal', group: 'Actions', label: 'New deal', icon: <ArrowRightIcon className={ic} />, keywords: 'order sale create', run: () => go('/deals?new=1') },
-      { id: 'a-trade', group: 'Actions', label: 'Find trade leads now', hint: 'Asks the background helper', icon: <TradingIcon className={ic} />, keywords: 'scan game buyers sellers', run: () => queue('trade_scan', 'Asked the background helper to look for trade leads.') },
-      { id: 'a-sell', group: 'Actions', label: 'Suggest what I can sell', hint: 'Asks the background helper', icon: <SparkIcon className={ic} />, keywords: 'market ideas demand', run: () => queue('suggest_trading', 'Asked the background helper for selling ideas.') },
       { id: 'a-learn', group: 'Actions', label: 'Refresh learning', hint: 'Asks the background helper', icon: <RefreshIcon className={ic} />, keywords: 'filters insights recalc', run: () => queue('learn_filters', 'Asked the background helper to refresh what it learned.') },
       { id: 'a-replies', group: 'Actions', label: 'Check for replies now', hint: 'Asks the background helper', icon: <RefreshIcon className={ic} />, keywords: 'inbox imap', run: () => queue('check_replies', 'Asked the background helper to check your inbox.') },
       { id: 'a-prospects', group: 'Actions', label: 'Find local prospects now', hint: 'Asks the background helper', icon: <RefreshIcon className={ic} />, keywords: 'openstreetmap shops no website', run: () => queue('prospect_local', 'Asked the background helper to look for local prospects.') },
@@ -108,7 +106,7 @@ export default function CommandPalette({
     );
     for (const item of ALL_ITEMS) {
       const Icon = item.icon;
-      list.push({ id: `p-${item.id}`, group: 'Pages', label: item.label, hint: groupOf(item.id)?.id === 'trading' ? `Game trading · ${item.description}` : item.description, icon: <Icon className={ic} />, keywords: item.keywords, run: () => go(item.href) });
+      list.push({ id: `p-${item.id}`, group: 'Pages', label: item.label, hint: item.description, icon: <Icon className={ic} />, keywords: item.keywords, run: () => go(item.href) });
     }
     for (const t of SETTINGS_TABS) {
       list.push({

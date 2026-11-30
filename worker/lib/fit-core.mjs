@@ -1,5 +1,4 @@
 import { clamp } from './util.mjs';
-import { matchTrade } from './trade-match.mjs';
 
 const CATEGORY_WORDS = {
   Website: ['website', 'web ', 'shopify', 'wordpress', 'frontend', 'front-end', 'landing', 'e-commerce', 'ecommerce', 'next.js', 'react'],
@@ -17,24 +16,7 @@ function tagsOf(lead) {
   return arr(t).map(lower);
 }
 
-function computeTradeFit(lead, trading, stock) {
-  const reasons = [];
-  let score = (lead.trust_score ?? 50) * 0.5;
-  const match = matchTrade(lead, trading, undefined, stock);
-  if (match) {
-    score += 25;
-    reasons.push(match.label);
-    if (lead.trust_level === 'High' || (lead.trust_score ?? 0) >= 70) { score += 5; reasons.push('High trust'); }
-  } else {
-    score = Math.min(score, 60);
-    reasons.push('Does not match anything you listed in Settings > Trading');
-  }
-  if (lead.is_suspicious) { score -= 30; reasons.push('Flagged as suspicious'); }
-  return { score: clamp(Math.round(score), 1, 99), reasons: reasons.slice(0, 6), trade_match: match ? match.label : null };
-}
-
-export function computeFit(lead, { profile = {}, summary = {}, filterLearning = {}, targeting = {}, trading = {}, stock } = {}) {
-  if (lead.lead_kind === 'trade') return computeTradeFit(lead, trading, stock);
+export function computeFit(lead, { profile = {}, summary = {}, filterLearning = {}, targeting = {} } = {}) {
   const reasons = [];
   const isProspect = lead.lead_kind === 'prospect';
   let score = isProspect ? 40 : (lead.trust_score ?? 50) * 0.5;

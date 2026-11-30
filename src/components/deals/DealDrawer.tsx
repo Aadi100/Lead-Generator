@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import { useShell } from '@/components/AppShell';
-import { Button, Drawer, Field, Input, Modal, SegmentedControl, Select, StatusBadge, Textarea } from '@/components/ui';
+import { Button, Drawer, Field, Input, Modal, Select, StatusBadge, Textarea } from '@/components/ui';
 import { XIcon } from '@/components/Icons';
 import { supabase } from '@/lib/supabaseClient';
 import { STAGE_HINT } from '@/lib/deals-data';
@@ -132,7 +132,6 @@ export default function DealDrawer({
   }, [open, deal, initial]);
 
   const set = <K extends keyof DealInput>(k: K, v: DealInput[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const isTrade = form.kind === 'trade';
   const profit = profitOf({ value: form.value.trim() === '' ? null : Number(form.value), cost: form.cost.trim() === '' ? null : Number(form.cost) } as Deal);
   const showProfit = (form.value.trim() !== '' || form.cost.trim() !== '') && Number.isFinite(profit);
 
@@ -173,7 +172,7 @@ export default function DealDrawer({
         open={open}
         onClose={onClose}
         title={deal ? 'Edit deal' : 'New deal'}
-        description={deal ? undefined : form.lead_id ? 'Prefilled from the lead. Change anything you like.' : 'Track a service job or a game trade from first chat to payment.'}
+        description={deal ? undefined : form.lead_id ? 'Prefilled from the lead. Change anything you like.' : 'Track a job from first chat to payment.'}
         width="max-w-[560px]"
         footer={
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -182,11 +181,9 @@ export default function DealDrawer({
                 <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={saving}>
                   Delete
                 </Button>
-                {deal.kind === 'service' && (
-                  <Link href={`/proposals?new=1&deal=${encodeURIComponent(deal.id)}`} className="btn inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-ctl border border-border-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-2 coarse:min-h-11">
-                    Create proposal
-                  </Link>
-                )}
+                <Link href={`/proposals?new=1&deal=${encodeURIComponent(deal.id)}`} className="btn inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-ctl border border-border-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-2 coarse:min-h-11">
+                  Create proposal
+                </Link>
               </div>
             ) : (
               <span />
@@ -211,37 +208,8 @@ export default function DealDrawer({
           }}
           className="space-y-4 p-4 sm:p-5"
         >
-          <div className="flex flex-wrap items-end gap-4">
-            <div>
-              <span className="mb-1 block text-sm font-medium text-fg">Kind</span>
-              <SegmentedControl
-                label="Kind"
-                value={form.kind}
-                onChange={(v) => setForm((f) => ({ ...f, kind: v, direction: v === 'service' ? 'sell' : f.direction }))}
-                options={[
-                  { id: 'service', label: 'Service' },
-                  { id: 'trade', label: 'Game trade' },
-                ]}
-              />
-            </div>
-            {isTrade && (
-              <div>
-                <span className="mb-1 block text-sm font-medium text-fg">Direction</span>
-                <SegmentedControl
-                  label="Direction"
-                  value={form.direction}
-                  onChange={(v) => set('direction', v)}
-                  options={[
-                    { id: 'sell', label: 'I sell' },
-                    { id: 'buy', label: 'I buy' },
-                  ]}
-                />
-              </div>
-            )}
-          </div>
-
           <Field label="Title" htmlFor={`${uid}-title`} required error={errors.title}>
-            <Input id={`${uid}-title`} value={form.title} onChange={(e) => set('title', e.target.value)} invalid={!!errors.title} placeholder={isTrade ? 'Sell 500 gold on Server X' : 'Website redesign for Acme'} maxLength={200} autoFocus />
+            <Input id={`${uid}-title`} value={form.title} onChange={(e) => set('title', e.target.value)} invalid={!!errors.title} placeholder="Website redesign for Acme" maxLength={200} autoFocus />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -253,23 +221,12 @@ export default function DealDrawer({
             </Field>
           </div>
 
-          {isTrade && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Game" htmlFor={`${uid}-game`}>
-                <Input id={`${uid}-game`} value={form.game} onChange={(e) => set('game', e.target.value)} placeholder="Game name" />
-              </Field>
-              <Field label="Item type" htmlFor={`${uid}-item`}>
-                <Input id={`${uid}-item`} value={form.item_type} onChange={(e) => set('item_type', e.target.value)} placeholder="Currency, account, item" />
-              </Field>
-            </div>
-          )}
-
-          <Field label="Platform" htmlFor={`${uid}-plat`} hint="Where the deal happens: Reddit, Eldorado, Upwork and so on.">
-            <Input id={`${uid}-plat`} value={form.platform} onChange={(e) => set('platform', e.target.value)} placeholder="Upwork, Reddit, Eldorado..." />
+          <Field label="Platform" htmlFor={`${uid}-plat`} hint="Where the deal happens: Reddit, Upwork and so on.">
+            <Input id={`${uid}-plat`} value={form.platform} onChange={(e) => set('platform', e.target.value)} placeholder="Upwork, Reddit..." />
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Value" htmlFor={`${uid}-val`} error={errors.value} hint={form.direction === 'buy' && isTrade ? 'What you pay' : 'What they pay you'}>
+            <Field label="Value" htmlFor={`${uid}-val`} error={errors.value} hint="What they pay you">
               <Input id={`${uid}-val`} inputMode="decimal" value={form.value} onChange={(e) => set('value', e.target.value)} invalid={!!errors.value} placeholder="0" className="font-num" />
             </Field>
             <Field label="Cost" htmlFor={`${uid}-cost`} error={errors.cost} hint="What it costs you">

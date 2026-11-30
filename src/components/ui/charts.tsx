@@ -128,7 +128,7 @@ export function FunnelChart({
   );
 }
 
-/** Sorted horizontal bars with numbers (conversion by source, demand by game ...). */
+/** Sorted horizontal bars with numbers (conversion by source ...). */
 export function BarList({
   items,
   tone = 'primary',

@@ -18,7 +18,6 @@ Foundation for every page. Read this before building or restyling a screen. Comp
 | Text | `text-fg`, `text-fg-muted`, `text-fg-subtle` |
 | Borders | `border-border`, `border-border-strong` |
 | Brand | `bg-primary`, `text-primary-text`, `bg-primary-soft`, `border-primary-border`, `text-primary-on` |
-| Accent (Game Trading) | `bg-accent`, `bg-accent-soft`, `text-accent-text` |
 | Status | `success`, `warning`, `danger`, `info`, each with `-soft`, `-border`, `-solid`; text uses the bare name |
 | Categories | `cat-website`, `cat-app`, `cat-design`, `cat-automation`, `cat-gaming`, `cat-other` (+ `-soft`) |
 | Shadows | `shadow-float`, `shadow-glow` |
@@ -82,7 +81,6 @@ Modules (single source of truth: `shell/nav.ts`):
 | --- | --- |
 | Overview | `/` Dashboard |
 | Work | `/leads`, `/pipeline`, `/outbox`, `/tasks`, `/contacts`, `/deals` |
-| Game Trading (collapsible, accent) | `/trading`, `/trading/buyers`, `/trading/sellers`, `/trading/market`, `/trading/catalog` |
 | Insights | `/analytics` (`/insights` redirects), `/activity` |
 | Setup | `/sources`, `/capture`, `/settings`, `/help` |
 
@@ -97,7 +95,7 @@ Badges: Leads = new today, Outbox = drafts + unread replies, Tasks = due today/o
 
 ## Ownership
 
-Module pages are owned by the forks that build them (Dashboard, Pipeline, Tasks, Contacts, Deals, Trading/*, Activity, Sources, Help). Foundation (tokens, `ui/`, `shell/`, `theme/`, `AppShell.tsx`, login) is changed only by the foundation owner; request changes rather than forking styles.
+Module pages are owned by the forks that build them (Dashboard, Pipeline, Tasks, Contacts, Deals, Activity, Sources, Help). Foundation (tokens, `ui/`, `shell/`, `theme/`, `AppShell.tsx`, login) is changed only by the foundation owner; request changes rather than forking styles.
 
 ## Do / don't
 

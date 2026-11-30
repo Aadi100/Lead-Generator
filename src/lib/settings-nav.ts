@@ -11,7 +11,6 @@ export type SettingsTabId =
   | 'connections'
   | 'alerts'
   | 'prospecting'
-  | 'trading'
   | 'proposals'
   | 'appearance'
   | 'data';
@@ -35,7 +34,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       { id: 'targeting', label: 'Targeting', blurb: 'Choose the words and topics that decide which leads are worth your time.' },
       { id: 'connections', label: 'Connections & keys', blurb: 'Connect the services that find leads for you. Each one shows if it is working.' },
       { id: 'prospecting', label: 'Local business search', blurb: 'Find local businesses that may need a website, app or design, city by city.' },
-      { id: 'trading', label: 'Game trading', blurb: 'Where to set up game trading: what to watch, prices and stock.' },
     ],
   },
   {

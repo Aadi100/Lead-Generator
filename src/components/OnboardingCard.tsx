@@ -30,9 +30,9 @@ export default function OnboardingCard() {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const { values, error } = await loadSettings(['profile', 'profile_summary', 'sending', 'smtp', 'resend', 'imap', 'alerts', 'trading']);
+      const { values, error } = await loadSettings(['profile', 'profile_summary', 'sending', 'smtp', 'resend', 'imap', 'alerts']);
       if (cancelled || error) return;
-      const { profile, profile_summary: summary, sending, smtp, resend, imap, alerts, trading } = values;
+      const { profile, profile_summary: summary, sending, smtp, resend, imap, alerts } = values;
       const hasLinks = profile.websites.some((w) => w.trim()) || profile.links.some((l) => l.trim());
       const emailReady =
         sending.from_email.trim() !== '' &&
@@ -47,14 +47,6 @@ export default function OnboardingCard() {
           text: profile.your_name && hasLinks ? 'Press "Learn from my links" so I can read your sites.' : 'Add your name, website and social links, then press "Learn from my links".',
           href: '/settings#profile',
           done: !!profile.your_name.trim() && hasLinks && !!summary.generated_at,
-        },
-        {
-          id: 'trading',
-          title: 'Tell me what you sell or want',
-          text: 'Optional. Add game accounts, boosting or top-ups you sell or want to buy, and I find buyers and sellers.',
-          href: '/trading/catalog',
-          done: trading.enabled && trading.i_sell.length + trading.i_want.length > 0,
-          optional: true,
         },
         {
           id: 'email',

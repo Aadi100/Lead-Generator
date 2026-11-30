@@ -23,14 +23,13 @@ const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : nul
 
 function leadHref(row: Row): string {
   const id = String(row.id ?? '');
-  if (row.lead_kind === 'trade') return `/trading/${row.trade_side === 'seller' ? 'sellers' : 'buyers'}?lead=${id}`;
   return `/leads?lead=${id}`;
 }
 
 /** Latest events from leads, sent mail, replies and deals, newest first. A source that fails (for example a missing table) is skipped. */
 export async function fetchActivity(limit = 10): Promise<{ items: ActivityItem[]; error: string | null }> {
   const [leads, sent, replies, deals] = await Promise.all([
-    supabase.from('leads').select('id,title,source,source_detail,lead_kind,trade_side,created_at').order('created_at', { ascending: false }).limit(limit),
+    supabase.from('leads').select('id,title,source,source_detail,lead_kind,created_at').neq('lead_kind', 'trade').order('created_at', { ascending: false }).limit(limit),
     supabase.from('outreach').select('id,lead_id,step,to_email,subject,sent_at,leads(title)').eq('status', 'sent').not('sent_at', 'is', null).order('sent_at', { ascending: false }).limit(limit),
     supabase.from('replies').select('id,lead_id,from_email,from_name,subject,category,received_at,created_at').order('created_at', { ascending: false }).limit(limit),
     supabase.from('deals').select('id,title,stage,updated_at,opened_at').order('updated_at', { ascending: false }).limit(limit),

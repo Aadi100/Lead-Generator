@@ -1,15 +1,9 @@
-import { tradeTargets, toTradeLead } from './src-common.mjs';
-
 export const SERVICE_QUERIES = [
   '"looking for a web developer"', '"need a website"', '"looking for a graphic designer"', '"need a logo"',
   '"looking for an app developer"', '"need a mobile app"', '"hiring a freelance developer"',
   '"need a shopify developer"', '"need a wordpress developer"', '"looking for a ui/ux designer"',
   '"need someone to build"', '"need an automation"',
 ];
-
-export function tradeRedditQueries(trading = {}, max = 6) {
-  return tradeTargets(trading, max).map((t) => `"${t.game}${t.item ? ' ' + t.item : ''}" ${t.side === 'buyer' ? '(WTB OR buying OR LF)' : '(WTS OR selling)'}`);
-}
 
 export const userAgent = (cfg) => `LeadRadar/1.0 (by u/${String(cfg.username || 'unknown').replace(/^\/?u\//i, '').trim() || 'unknown'})`;
 export const basicAuth = (id, secret) => 'Basic ' + Buffer.from(`${id}:${secret}`).toString('base64');
@@ -38,16 +32,9 @@ export function collectPosts(responses) {
   return { posts, authorCounts };
 }
 
-export function candidatesFrom(posts, { scorer, trade }) {
+export function candidatesFrom(posts, { scorer }) {
   const out = [];
   for (const p of posts) {
-    if (p.kind === 'trade') {
-      if (!trade) continue;
-      const parsed = trade.parseTradePost({ title: p.title, body: p.body, subreddit: p.subreddit });
-      if (!parsed || !parsed.side || !parsed.game) continue;
-      out.push({ ...p, parsed });
-      continue;
-    }
     if (scorer.isSeller(p.title, p.body) || !scorer.hasBuyerIntent(p.title, p.body)) continue;
     if (!scorer.classify(p.title, p.body).category) continue;
     if (!scorer.ROLE_RE.test(p.title + ' ' + p.body.slice(0, 700))) continue;
@@ -86,7 +73,6 @@ export function buildRedditLeads(cands, profiles, { scorer, authorCounts = {}, n
       author: d.author ? 'u/' + d.author : null, authorInfo: sig.info, postedAt: new Date(d.created_utc * 1000).toISOString(),
       ctx: { bonus: sig.bonus, extraFlags: sig.extra, authorCounts: counts },
     });
-    if (d.parsed) toTradeLead(lead, d.parsed);
     if (d.author) lead.contact = [`reddit: u/${d.author}`, lead.contact].filter(Boolean).join(' · ');
     return lead;
   });

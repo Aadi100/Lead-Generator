@@ -1,6 +1,6 @@
 // Sources module: which lead sources exist, how leads are matched to them and how their health is judged.
 // Pure functions only (no React, no Supabase) so the rules stay in one readable place.
-import type { IntegrationName, IntegrationStatus, IntegrationsSettings, JobType, TradingSettings, WorkerStatus } from './types';
+import type { IntegrationName, IntegrationStatus, IntegrationsSettings, JobType, WorkerStatus } from './types';
 
 export const WORKER_OFFLINE_MS = 40_000;
 export const N8N_OFFLINE_MS = 15 * 60_000;
@@ -29,10 +29,8 @@ export type SourceContext = {
   n8nOnline: boolean;
   workerOnline: boolean;
   integrations: IntegrationsSettings;
-  trading: TradingSettings;
   prospecting: { enabled: boolean; last_run: string | null; last_result: string | Record<string, unknown> | null; cities: string[]; places_enabled: boolean; places_niches: string[] };
   imapReady: boolean;
-  tradeState: { reddit_last_run: string | null; subs_ok: string[] };
 };
 
 export type SourceDef = {
@@ -64,7 +62,6 @@ export type SourceDef = {
 const HIRING_SUBS = ['forhire', 'slavelabour', 'donedirtcheap', 'designjobs', 'hiring', 'hungryartists'];
 const subOf = (l: LeadRow) => (l.source_detail ?? '').replace(/^r\//i, '').toLowerCase();
 const src = (l: LeadRow) => (l.source ?? '').trim().toLowerCase();
-const isTrade = (l: LeadRow) => l.lead_kind === 'trade';
 
 function integrationProblem(c: SourceContext, name: IntegrationName): string | null {
   const st = c.integrations.status[name];
@@ -74,29 +71,12 @@ function integrationProblem(c: SourceContext, name: IntegrationName): string | n
 
 export const SOURCES: SourceDef[] = [
   {
-    id: 'reddit-trading',
-    name: 'Reddit trading',
-    kind: 'worker',
-    schedule: 'Every scan (about 10 min)',
-    hint: 'Game buy and sell posts from the subreddits in your catalog.',
-    match: (l) => src(l) === 'reddit' && isTrade(l),
-    quietAfterH: 48,
-    job: { type: 'trade_scan', label: 'Scan now' },
-    configure: { href: '/trading/catalog', label: 'Catalog' },
-    off: (c) => (c.trading.enabled ? null : 'Game trading is switched off.'),
-    problem: (c) => {
-      const r = c.trading.last_result;
-      const e = r && typeof r === 'object' ? (r as Record<string, unknown>).error : null;
-      return c.trading.enabled && typeof e === 'string' && e ? e : null;
-    },
-  },
-  {
     id: 'reddit-hiring',
     name: 'Reddit hiring boards',
     kind: 'n8n',
     schedule: 'Every 10 min',
     hint: 'People asking to hire on r/forhire, r/slavelabour, r/DoneDirtCheap and similar.',
-    match: (l) => src(l) === 'reddit' && !isTrade(l) && HIRING_SUBS.includes(subOf(l)),
+    match: (l) => src(l) === 'reddit' && HIRING_SUBS.includes(subOf(l)),
     workflow: 'Reddit - Hiring boards',
     quietAfterH: 24,
     configure: { href: '/settings?tab=targeting', label: 'Targeting' },
@@ -107,7 +87,7 @@ export const SOURCES: SourceDef[] = [
     kind: 'n8n',
     schedule: 'At :05, :25 and :45',
     hint: 'Business and maker communities where owners ask for websites, apps or design.',
-    match: (l) => src(l) === 'reddit' && !isTrade(l),
+    match: (l) => src(l) === 'reddit',
     workflow: 'Reddit - Business communities',
     quietAfterH: 48,
     configure: { href: '/settings?tab=targeting', label: 'Targeting' },
@@ -310,7 +290,7 @@ export const SOURCES: SourceDef[] = [
 export const SOURCE_RULES = [
   'Problem: n8n has not checked in for 15 minutes (n8n sources), the worker is off (worker sources), its workflow reported a failure in the last 24 hours, or its last connection test failed.',
   'Needs key: an API key or login the source requires is missing.',
-  'Off: you switched it off in Settings or the Trading catalog.',
+  'Off: you switched it off in Settings.',
   'Quiet: it is running but found no new lead within its normal window. This is often fine for slow sources.',
   'Healthy: it is running and delivered a lead inside its normal window (or, for manual and webhook sources, has delivered leads before).',
 ];

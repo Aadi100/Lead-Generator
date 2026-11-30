@@ -4,7 +4,7 @@ import { getSetting, patchSetting } from './settings.mjs';
 import { createScorer } from './scoring.mjs';
 
 export const INTEGRATION_DEFAULTS = {
-  serper: { enabled: false, api_key: '', services: true, trading: true, indiehackers: true, linkedin: true, fiverr: true },
+  serper: { enabled: false, api_key: '', services: true, indiehackers: true, linkedin: true, fiverr: true },
   producthunt: { enabled: true, token: '' },
   x: { enabled: false, bearer_token: '' },
   reddit_api: { enabled: false, client_id: '', client_secret: '', username: '' },
@@ -110,44 +110,6 @@ export function prepareLead(lead) {
   return out;
 }
 
-export async function loadTrade() {
-  try {
-    const mod = await import('./trade-parse.mjs');
-    return typeof mod.parseTradePost === 'function' ? mod : null;
-  } catch {
-    return null;
-  }
-}
-
-const ITEM_WORD = { account: 'account', boosting: 'boosting', 'top-up': 'top up', currency: 'currency', items: 'skins', keys: 'key' };
-
-// Which games/items to search for. side 'buyer' = people who want what the user sells.
-export function tradeTargets(trading = {}, max = 8) {
-  const out = [];
-  const add = (side, game, itemType) => {
-    const g = String(game || '').trim();
-    if (!g) return;
-    const item = ITEM_WORD[itemType] || '';
-    const key = `${side}|${g.toLowerCase()}|${item}`;
-    if (!out.some((o) => o.key === key)) out.push({ key, side, game: g, item });
-  };
-  for (const e of trading.i_sell || []) add('buyer', e.game || (e.keywords || [])[0], e.item_type);
-  for (const e of trading.i_want || []) add('seller', e.game || (e.keywords || [])[0], e.item_type);
-  for (const g of trading.games || []) add('buyer', g, '');
-  return out.slice(0, max);
-}
-
-export function tradeGames(trading = {}) {
-  return [...new Set(tradeTargets(trading, 40).map((t) => t.game))];
-}
-
 export function cleanBearer(token) {
   return String(token || '').trim().replace(/^bearer\s+/i, '').replace(/^["']|["']$/g, '');
-}
-
-export function toTradeLead(lead, parsed) {
-  return Object.assign(lead, {
-    lead_kind: 'trade', category: 'Gaming', categories: JSON.stringify(['Gaming']),
-    trade_side: parsed.side, game: parsed.game, item_type: parsed.item_type || 'other',
-  });
 }

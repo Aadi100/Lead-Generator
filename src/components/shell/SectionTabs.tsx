@@ -5,7 +5,7 @@ import { activeItemFor, areaFor, tabsFor } from './nav';
 import { cx } from '@/components/ui';
 
 /**
- * Tabs shown at the top of an area that holds several pages (Leads, My work, Game trading, Reports).
+ * Tabs shown at the top of an area that holds several pages (Leads, My work, Reports).
  * Rendered once by the shell, so no page needs its own.
  */
 export default function SectionTabs({ pathname }: { pathname: string }) {

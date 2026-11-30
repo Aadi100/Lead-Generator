@@ -23,7 +23,7 @@ export type CapturePayload = {
 
 export type QuickAddItem = CaptureItem & { site?: string; page_title?: string };
 
-export type ForceKind = 'trade' | 'service';
+export type ForceKind = 'service';
 
 export type QuickAddOutcome = {
   index: number;
@@ -31,10 +31,6 @@ export type QuickAddOutcome = {
   reason?: string;
   title?: string;
   kind?: string;
-  game?: string;
-  item_type?: string;
-  side?: string;
-  trade_match?: string;
   trust?: number | string;
 };
 
@@ -174,10 +170,6 @@ export function readOutcomes(result: Record<string, unknown> | null): {
       reason: s(o.reason),
       title: s(o.title),
       kind: s(o.kind),
-      game: s(o.game),
-      item_type: s(o.item_type),
-      side: s(o.side),
-      trade_match: s(o.trade_match),
       trust: typeof o.trust === 'number' || typeof o.trust === 'string' ? o.trust : undefined,
     });
   }

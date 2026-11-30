@@ -29,8 +29,7 @@ export const PipelineCard = memo(function PipelineCard({
   onDragEnd: () => void;
 }) {
   const budget = budgetLabel(lead);
-  const isTrade = lead.lead_kind === 'trade';
-  const tag = isTrade ? null : matchTag(lead);
+  const tag = matchTag(lead);
   const extra = outreach && OUTREACH_LABEL[outreach] ? ` | ${OUTREACH_LABEL[outreach]}` : '';
   return (
     <li
@@ -51,7 +50,6 @@ export const PipelineCard = memo(function PipelineCard({
         <span className="line-clamp-2 break-words">{lead.title}</span>
       </button>
       <p className="mt-1 truncate text-[13px] text-fg-subtle">
-        {isTrade && lead.trade_side ? `${lead.trade_side === 'buyer' ? 'Buyer' : 'Seller'} · ` : ''}
         {lead.source} · {timeAgo(displayDate(lead))}
       </p>
       <div className="mt-2.5 flex items-center justify-between gap-2">

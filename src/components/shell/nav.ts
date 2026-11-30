@@ -2,30 +2,24 @@
 import {
   ActivityIcon,
   AnalyticsIcon,
-  BuyersIcon,
   CaptureIcon,
-  CatalogIcon,
-  StockIcon,
   ContactsIcon,
   DashboardIcon,
   DealsIcon,
   HelpIcon,
   LeadsIcon,
-  MarketIcon,
   PipelineIcon,
-  SellersIcon,
   SendIcon,
   SettingsIcon,
   SourcesIcon,
   TasksIcon,
-  TradingIcon,
 } from '@/components/Icons';
 import { ProposalsIcon } from '@/components/proposals/ProposalIcon';
 
 export type IconComp = (props: { className?: string }) => JSX.Element;
 
 /** Keys of the live counters the shell fetches (see counts.ts). Items reference one to show a badge. */
-export type BadgeKey = 'leads' | 'outbox' | 'tasks' | 'deals' | 'buyers' | 'sellers';
+export type BadgeKey = 'leads' | 'outbox' | 'tasks' | 'deals';
 
 export type NavItem = {
   id: string;
@@ -39,7 +33,7 @@ export type NavItem = {
   /** Shorter wording for the tab bar inside an area (defaults to label). */
   tabLabel?: string;
   badge?: BadgeKey;
-  /** Match only this exact path (use for '/' and '/trading'). */
+  /** Match only this exact path (use for '/'). */
   exact?: boolean;
 };
 
@@ -66,7 +60,7 @@ export const NAV_GROUPS: NavGroup[] = [
     collapsible: false,
     items: [
       { id: 'dashboard', label: 'Dashboard', href: '/', icon: DashboardIcon, description: 'Today: what needs you', keywords: 'home overview today', exact: true },
-      { id: 'leads', label: 'Leads', tabLabel: 'All leads', href: '/leads', icon: LeadsIcon, description: 'People asking for work, prospects and trade leads', keywords: 'people asking prospects inbox' },
+      { id: 'leads', label: 'Leads', tabLabel: 'All leads', href: '/leads', icon: LeadsIcon, description: 'People asking for work and prospects', keywords: 'people asking prospects inbox' },
       { id: 'outbox', label: 'Outbox', href: '/outbox', icon: SendIcon, description: 'Drafts to review, sent mail and replies', keywords: 'email drafts replies send pitch', badge: 'outbox' },
       { id: 'pipeline', label: 'Pipeline', href: '/pipeline', icon: PipelineIcon, description: 'Leads and deals by stage', keywords: 'kanban board stages funnel' },
       { id: 'tasks', label: 'Tasks', href: '/tasks', icon: TasksIcon, description: 'Follow-ups and to-dos', keywords: 'todo reminders due', badge: 'tasks' },
@@ -80,22 +74,6 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'contacts', label: 'Contacts', href: '/contacts', icon: ContactsIcon, description: 'People and companies you deal with', keywords: 'people companies address book' },
       { id: 'deals', label: 'Deals', href: '/deals', icon: DealsIcon, description: 'Open and closed deals', keywords: 'orders sales revenue won' },
       { id: 'proposals', label: 'Proposals', href: '/proposals', icon: ProposalsIcon, description: 'Quotes and one page PDF proposals', keywords: 'quote estimate pdf pricing packages bid' },
-    ],
-  },
-  {
-    id: 'trading',
-    label: 'Game trading',
-    icon: TradingIcon,
-    accent: true,
-    collapsible: true,
-    defaultCollapsed: true,
-    items: [
-      { id: 'trading', label: 'Overview', href: '/trading', icon: TradingIcon, description: 'Game trading at a glance', keywords: 'game accounts boosting top-up', exact: true },
-      { id: 'buyers', label: 'Buyers', href: '/trading/buyers', icon: BuyersIcon, description: 'People who want to buy what you sell', keywords: 'trade buyers customers wtb' },
-      { id: 'sellers', label: 'Sellers', href: '/trading/sellers', icon: SellersIcon, description: 'People selling what you want', keywords: 'trade sellers suppliers wts' },
-      { id: 'market', label: 'Market', href: '/trading/market', icon: MarketIcon, description: 'Demand, supply and prices by game', keywords: 'prices demand supply what to sell' },
-      { id: 'stock', label: 'Stock', href: '/trading/stock', icon: StockIcon, description: 'What you hold to sell, with prices and profit', keywords: 'inventory stock items quantity sold profit listings' },
-      { id: 'catalog', label: 'My catalog', href: '/trading/catalog', icon: CatalogIcon, description: 'What you sell and what you want to buy', keywords: 'inventory stock items accounts' },
     ],
   },
   {
@@ -148,7 +126,6 @@ export const NAV_AREAS: NavArea[] = [
   { id: 'leads', label: 'Leads', hint: 'People who may want your work', href: '/leads', icon: LeadsIcon, itemIds: ['leads', 'capture', 'sources'] },
   { id: 'messages', label: 'Messages', hint: 'Drafts, sent mail and replies', href: '/outbox', icon: SendIcon, itemIds: ['outbox'], badges: ['outbox'] },
   { id: 'work', label: 'My work', hint: 'Deals, tasks, clients and quotes', href: '/pipeline', icon: PipelineIcon, itemIds: ['pipeline', 'deals', 'tasks', 'contacts', 'proposals'], badges: ['tasks'] },
-  { id: 'trading', label: 'Game trading', hint: 'Buyers, sellers, prices and stock', href: '/trading', icon: TradingIcon, accent: true, itemIds: ['trading', 'buyers', 'sellers', 'market', 'stock', 'catalog'], badges: ['buyers', 'sellers'] },
   { id: 'reports', label: 'Reports', hint: 'What is working, and what happened', href: '/analytics', icon: AnalyticsIcon, itemIds: ['analytics', 'activity'] },
   { id: 'help', label: 'Help', hint: 'How things work', href: '/help', icon: HelpIcon, itemIds: ['help'], bottom: true },
   { id: 'settings', label: 'Settings', hint: 'Profile, email, alerts and safety', href: '/settings', icon: SettingsIcon, itemIds: ['settings'], bottom: true },
@@ -191,7 +168,6 @@ export function activeItemFor(pathname: string): NavItem | undefined {
 export const SETTINGS_TABS: { id: string; label: string }[] = [
   { id: 'profile', label: 'Profile & links' },
   { id: 'targeting', label: 'Targeting' },
-  { id: 'trading', label: 'Trading' },
   { id: 'email', label: 'Email sending' },
   { id: 'connections', label: 'Connections' },
   { id: 'replies', label: 'Inbox (replies)' },

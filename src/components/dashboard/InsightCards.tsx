@@ -40,14 +40,13 @@ export function FunnelCard({ funnel }: { funnel: DashModel['funnel'] }) {
 
 export function LeadsPerDayCard({ data }: { data: DashModel['perDay'] }) {
   const totalS = data.reduce((s, d) => s + d.services, 0);
-  const totalT = data.reduce((s, d) => s + d.trading, 0);
-  const max = Math.max(1, ...data.map((d) => d.services + d.trading));
+  const max = Math.max(1, ...data.map((d) => d.services));
   const W = 600;
   const H = 150;
   const gap = 4;
   const bw = (W - gap * (data.length - 1)) / data.length;
-  const busiest = data.reduce((b, d) => (d.services + d.trading > b.services + b.trading ? d : b), data[0]);
-  const summary = `Leads per day over the last 30 days: ${totalS} service leads and ${totalT} trading leads. Busiest day ${busiest.label} with ${busiest.services + busiest.trading}.`;
+  const busiest = data.reduce((b, d) => (d.services > b.services ? d : b), data[0]);
+  const summary = `Leads per day over the last 30 days: ${totalS} leads. Busiest day ${busiest.label} with ${busiest.services}.`;
   return (
     <Panel
       title="Leads per day"
@@ -58,16 +57,12 @@ export function LeadsPerDayCard({ data }: { data: DashModel['perDay'] }) {
         <div className="flex items-center gap-3 text-xs text-fg-muted">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-primary" aria-hidden="true" />
-            Services <span className="font-num font-semibold text-fg">{totalS}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-accent" aria-hidden="true" />
-            Trading <span className="font-num font-semibold text-fg">{totalT}</span>
+            Leads <span className="font-num font-semibold text-fg">{totalS}</span>
           </span>
         </div>
       }
     >
-      {totalS + totalT === 0 ? (
+      {totalS === 0 ? (
         <PanelEmpty icon={<SparkIcon className="h-5 w-5" />} title="No leads in the last 30 days" text="Once your sources find something, the daily bars appear here." />
       ) : (
         <figure>
@@ -77,15 +72,13 @@ export function LeadsPerDayCard({ data }: { data: DashModel['perDay'] }) {
             ))}
             {data.map((d, i) => {
               const sh = (d.services / max) * (H - 4);
-              const th = (d.trading / max) * (H - 4);
               const x = i * (bw + gap);
               return (
                 <g key={i} className="grow-y" style={{ animationDelay: `${i * 12}ms` }}>
-                  <title>{`${d.label}: ${d.services} services, ${d.trading} trading`}</title>
+                  <title>{`${d.label}: ${d.services} leads`}</title>
                   <rect x={x} y={0} width={bw} height={H} fill="transparent" />
-                  {d.services > 0 && <rect x={x} y={H - sh - th} width={bw} height={sh} rx="2" className="fill-primary" />}
-                  {d.trading > 0 && <rect x={x} y={H - th} width={bw} height={th} rx="2" className="fill-accent" />}
-                  {d.services + d.trading === 0 && <rect x={x} y={H - 2} width={bw} height="2" rx="1" className="fill-border-strong" />}
+                  {d.services > 0 && <rect x={x} y={H - sh} width={bw} height={sh} rx="2" className="fill-primary" />}
+                  {d.services === 0 && <rect x={x} y={H - 2} width={bw} height="2" rx="1" className="fill-border-strong" />}
                 </g>
               );
             })}

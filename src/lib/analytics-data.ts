@@ -54,7 +54,7 @@ export async function fetchAnalytics(days: number): Promise<AnalyticsData> {
   const since = sinceDate(days).toISOString();
   const errors: string[] = [];
   const [l, o, r, ev] = await Promise.all([
-    fetchPaged((a, b) => supabase.from('leads').select('status,source,category,lead_kind,trust_score,created_at').gte('created_at', since).order('created_at', { ascending: false }).range(a, b)),
+    fetchPaged((a, b) => supabase.from('leads').select('status,source,category,lead_kind,trust_score,created_at').neq('lead_kind', 'trade').gte('created_at', since).order('created_at', { ascending: false }).range(a, b)),
     fetchPaged((a, b) => supabase.from('outreach').select('sent_at').eq('status', 'sent').gte('sent_at', since).order('sent_at', { ascending: false }).range(a, b)),
     fetchPaged((a, b) => supabase.from('replies').select('received_at,created_at,category').gte('created_at', since).order('created_at', { ascending: false }).range(a, b)),
     fetchPaged((a, b) => supabase.from('learning_events').select('kind').order('created_at', { ascending: false }).range(a, b)),

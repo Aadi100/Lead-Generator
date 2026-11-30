@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: 'Lead Radar',
     short_name: 'Lead Radar',
-    description: 'Find, win and manage leads for web, app, design and game-trading work',
+    description: 'Find, win and manage leads for web, app and design work',
     start_url: '/',
     scope: '/',
     display: 'standalone',

@@ -1,11 +1,10 @@
 import { log } from '../lib/log.mjs';
-import { getSetting } from '../lib/settings.mjs';
 import { fetchJson } from '../lib/http-fetch.mjs';
 import { insertLeads } from '../lib/leads-db.mjs';
 import {
-  getIntegrations, loadScorer, loadTrade, recordStatus, backoffActive, startBackoff, explainHttp, prepareLead, makeTask, cleanBearer,
+  getIntegrations, loadScorer, recordStatus, backoffActive, startBackoff, explainHttp, prepareLead, makeTask, cleanBearer,
 } from '../lib/src-common.mjs';
-import { X_SERVICE_QUERY, xTradeQuery, xSearchUrl, leadsFromX } from '../lib/src-x.mjs';
+import { X_SERVICE_QUERY, xSearchUrl, leadsFromX } from '../lib/src-x.mjs';
 
 export async function runX(deps = {}) {
   const d = { fetchJson, insert: insertLeads, setStatus: recordStatus, ...deps };
@@ -14,19 +13,15 @@ export async function runX(deps = {}) {
   if (!cfg.enabled || !token) return { skipped: 'off' };
   if (backoffActive('x', token)) return { skipped: 'backoff' };
 
-  const trading = d.trading || (await getSetting('trading'));
   const searches = [{ kind: 'service', query: X_SERVICE_QUERY }];
-  const tq = trading.enabled ? xTradeQuery(trading) : null;
-  if (tq) searches.push({ kind: 'trade', query: tq });
 
   const scorer = d.scorer || (await loadScorer());
-  const trade = 'trade' in d ? d.trade : await loadTrade();
   const leads = [];
   let failure = null;
   for (const s of searches) {
     const res = await d.fetchJson(xSearchUrl(s.query), { headers: { Authorization: `Bearer ${token}` }, gapMs: 2000 });
     if (!res.ok) { failure = res; break; }
-    leads.push(...leadsFromX(res.json || {}, { scorer, trade, kind: s.kind }));
+    leads.push(...leadsFromX(res.json || {}, { scorer }));
   }
   const inserted = leads.length ? await d.insert(leads.map(prepareLead)) : 0;
 

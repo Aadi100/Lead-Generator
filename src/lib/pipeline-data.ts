@@ -18,10 +18,8 @@ export const COLUMN_HINT: Record<Status, string> = {
   Ignored: 'Hidden from your list',
 };
 
-export type PipelineScope = 'all' | 'services' | 'trading';
-
 const LEAD_COLUMNS =
-  'id,title,description,budget,url,source,source_detail,status,created_at,category,author,contact,budget_amount,posted_at,trust_score,trust_level,is_suspicious,flags,notes,lead_kind,fit_score,pitched_at,replied_at,outcome_note,trade_side,game,item_type,website,company_name,best_email';
+  'id,title,description,budget,url,source,source_detail,status,created_at,category,author,contact,budget_amount,posted_at,trust_score,trust_level,is_suspicious,flags,notes,lead_kind,fit_score,pitched_at,replied_at,outcome_note,website,company_name,best_email';
 
 export type PipelineData = {
   leads: Lead[];
@@ -31,10 +29,10 @@ export type PipelineData = {
 
 export async function loadPipeline(): Promise<PipelineData> {
   const pageOf = (from: number) =>
-    supabase.from('leads').select(LEAD_COLUMNS).order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, from + PAGE - 1);
+    supabase.from('leads').select(LEAD_COLUMNS).neq('lead_kind', 'trade').order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, from + PAGE - 1);
   const [firstRes, countRes, outRes] = await Promise.all([
     pageOf(0),
-    supabase.from('leads').select('id', { count: 'exact', head: true }),
+    supabase.from('leads').select('id', { count: 'exact', head: true }).neq('lead_kind', 'trade'),
     supabase.from('outreach').select('lead_id,status,created_at').order('created_at', { ascending: false }).limit(2000),
   ]);
   if (firstRes.error) throw new Error(firstRes.error.message);
@@ -67,10 +65,7 @@ export const OUTREACH_LABEL: Record<string, string> = {
   replied: 'They replied',
 };
 
-export function leadHref(lead: Pick<Lead, 'id' | 'lead_kind' | 'trade_side'>): string {
-  if (lead.lead_kind === 'trade') {
-    return `/trading/${lead.trade_side === 'seller' ? 'sellers' : 'buyers'}?lead=${lead.id}`;
-  }
+export function leadHref(lead: Pick<Lead, 'id'>): string {
   return `/leads?lead=${lead.id}`;
 }
 
@@ -91,13 +86,11 @@ export async function updateLeadStatus(id: string, status: Status, extra: Record
 export async function createDealFromLead(lead: Lead, value: number | null): Promise<string | null> {
   const { error } = await supabase.from('deals').insert({
     lead_id: lead.id,
-    kind: lead.lead_kind === 'trade' ? 'trade' : 'service',
-    direction: lead.lead_kind === 'trade' && lead.trade_side === 'seller' ? 'buy' : 'sell',
+    kind: 'service',
+    direction: 'sell',
     stage: 'talking',
     title: lead.title,
     value,
-    game: lead.game,
-    item_type: lead.item_type,
   });
   return error ? error.message : null;
 }

@@ -12,7 +12,7 @@ const OUTCOME_STYLE = {
   skipped: { cls: 'bg-warning-soft text-warning ring-warning-border', text: 'Skipped' },
 } as const;
 
-const KIND_TEXT: Record<string, string> = { trade: 'Game trade', request: 'Service request', service: 'Service request', prospect: 'Prospect' };
+const KIND_TEXT: Record<string, string> = { request: 'Service request', service: 'Service request', prospect: 'Prospect' };
 
 export default function OutcomeList({
   summary,
@@ -43,9 +43,6 @@ export default function OutcomeList({
           const style = OUTCOME_STYLE[o?.outcome ?? 'skipped'];
           const chips = [
             o?.kind ? KIND_TEXT[o.kind] ?? o.kind : null,
-            o?.game ?? null,
-            o?.item_type ?? null,
-            o?.side === 'buyer' ? 'Wants to buy' : o?.side === 'seller' ? 'Selling' : null,
             o?.trust !== undefined ? `Trust ${o.trust}` : null,
           ].filter((c): c is string => Boolean(c));
           return (
@@ -53,9 +50,9 @@ export default function OutcomeList({
               <span className={`${pill} shrink-0 self-start ${style.cls}`}>{o ? style.text : 'No answer'}</span>
               <div className="min-w-0 flex-1">
                 <p className="break-words text-sm text-fg">{o?.title || row.label}</p>
-                {(o?.reason || chips.length > 0 || o?.trade_match) && (
+                {(o?.reason || chips.length > 0) && (
                   <p className="mt-0.5 break-words text-xs text-fg-subtle">
-                    {[o?.trade_match, ...chips, o?.reason].filter(Boolean).join(' · ')}
+                    {[...chips, o?.reason].filter(Boolean).join(' · ')}
                   </p>
                 )}
               </div>

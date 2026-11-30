@@ -63,8 +63,7 @@ export default function DraftPanel({
 }: Props) {
   // Answers to replies (reply_to_id) are never part of the cold sequence: they only show in reply mode.
   const sorted = useMemo(() => rows.filter((r) => replyId || !r.reply_to_id).sort((a, b) => a.step - b.step), [rows, replyId]);
-  const isTrade = lead.lead_kind === 'trade';
-  const channel: OutreachChannel = isTrade ? 'manual' : (sorted[0]?.channel ?? 'email');
+  const channel: OutreachChannel = sorted[0]?.channel ?? 'email';
   const [step, setStep] = useState(sorted[0]?.step ?? 1);
   const row = sorted.find((r) => r.step === step) ?? sorted[0];
 
@@ -389,7 +388,7 @@ export default function DraftPanel({
         <header className="flex items-start gap-3 border-b border-border px-4 py-3 sm:px-5">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">
-              {channel === 'email' ? 'Email pitch' : isTrade ? 'Message to paste into a direct message' : 'Message to paste (DM or bid)'}
+              {channel === 'email' ? 'Email pitch' : 'Message to paste (DM or bid)'}
             </p>
             <h2 id="draft-title" className="break-words text-base font-semibold leading-snug text-fg">
               {lead.title}
@@ -444,9 +443,7 @@ export default function DraftPanel({
               {channel === 'manual' && (
                 <Notice tone="info">
                   <span className="font-semibold">Lead Radar does not send this message.</span>{' '}
-                  {isTrade
-                    ? 'Copy it, open the post, and paste it into a direct message on Reddit or the site yourself. Check the other person first, and use a middleman or escrow before any payment. When you have sent it, press "Mark as sent".'
-                    : 'Copy it and paste it into the direct message or bid yourself. When you have sent it, press "Mark as sent".'}
+                  {'Copy it and paste it into the direct message or bid yourself. When you have sent it, press "Mark as sent".'}
                 </Notice>
               )}
 

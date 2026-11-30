@@ -14,7 +14,7 @@ import { StatsRow } from '@/components/dashboard/StatsRow';
 import { TodayCard } from '@/components/dashboard/TodayCard';
 import { FunnelCard, LeadsPerDayCard, TopSourcesCard } from '@/components/dashboard/InsightCards';
 import { SetupCard, SourceHealthCard, SystemCard } from '@/components/dashboard/HealthCards';
-import { ActivityCard, TradingCard } from '@/components/dashboard/SideCards';
+import { ActivityCard } from '@/components/dashboard/SideCards';
 import { PanelSkeleton } from '@/components/dashboard/Panel';
 
 function greeting(h: number): string {
@@ -165,10 +165,7 @@ export default function DashboardPage() {
               </Stagger>
               <Stagger step={60} className="grid gap-4 md:grid-cols-2 [&>*]:min-w-0 [&>*>*]:h-full">
                 <ActivityCard items={activity.items} loading={activity.loading} error={activity.error} />
-                <div className="space-y-4">
-                  <TradingCard raw={raw} trading={model.trading} />
-                  <SystemCard raw={raw} workerOnline={workerOnline} />
-                </div>
+                <SystemCard raw={raw} workerOnline={workerOnline} />
               </Stagger>
             </MoreDetails>
           </>

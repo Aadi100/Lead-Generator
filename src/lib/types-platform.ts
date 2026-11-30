@@ -1,7 +1,5 @@
 // Types for the platform tables created after v3: deals and tasks. Normalisers coerce raw rows safely.
 
-export type DealKind = 'service' | 'trade';
-export type DealDirection = 'sell' | 'buy';
 export type DealStage = 'talking' | 'negotiating' | 'agreed' | 'paid' | 'delivered' | 'done' | 'cancelled' | 'disputed';
 export type TaskPriority = 'low' | 'normal' | 'high';
 
@@ -23,14 +21,10 @@ export const TASK_PRIORITIES: TaskPriority[] = ['low', 'normal', 'high'];
 export type Deal = {
   id: string;
   lead_id: string | null;
-  kind: DealKind;
-  direction: DealDirection;
   stage: DealStage;
   title: string;
   company: string | null;
   contact: string | null;
-  game: string | null;
-  item_type: string | null;
   platform: string | null;
   value: number | null;
   cost: number | null;
@@ -69,14 +63,10 @@ export function normalizeDeal(raw: Record<string, unknown>): Deal {
   return {
     id: String(raw.id ?? ''),
     lead_id: s(raw.lead_id),
-    kind: oneOf(raw.kind, ['service', 'trade'] as const, 'service'),
-    direction: oneOf(raw.direction, ['sell', 'buy'] as const, 'sell'),
     stage: oneOf(raw.stage, DEAL_STAGES, 'talking'),
     title: s(raw.title) ?? 'Untitled deal',
     company: s(raw.company),
     contact: s(raw.contact),
-    game: s(raw.game),
-    item_type: s(raw.item_type),
     platform: s(raw.platform),
     value: n(raw.value),
     cost: n(raw.cost),

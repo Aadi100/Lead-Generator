@@ -113,7 +113,7 @@ export default function ReviewCard({ payload, onDismiss }: { payload: CapturePay
       {!finished && (
         <div className="glass-strong sticky bottom-[4.75rem] z-20 mt-4 flex flex-wrap items-end gap-3 rounded-card border border-border px-4 py-3 shadow-float md:bottom-4">
           <div className="w-full sm:w-64">
-            <Field label="Where is this from? (optional)" htmlFor="cap-source" hint="Shown on the lead, for example Eldorado.">
+            <Field label="Where is this from? (optional)" htmlFor="cap-source" hint="Shown on the lead, for example Reddit.">
               <input id="cap-source" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} className={inputCls} />
             </Field>
           </div>

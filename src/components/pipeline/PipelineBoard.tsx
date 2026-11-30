@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageContainer, PageHeader } from '@/components/shell';
 import { useShell } from '@/components/AppShell';
 import { ChevronIcon, ExternalIcon, FilterIcon, PipelineIcon, RefreshIcon, SearchIcon } from '@/components/Icons';
-import { Badge, Banner, Button, Checkbox, EmptyState, Field, Input, Modal, SegmentedControl, Skeleton, StatusBadge, Switch, Textarea, TrustBadge, buttonClass, cx, Drawer, CategoryChip } from '@/components/ui';
+import { Badge, Banner, Button, Checkbox, EmptyState, Field, Input, Modal, Skeleton, StatusBadge, Switch, Textarea, TrustBadge, buttonClass, cx, Drawer, CategoryChip } from '@/components/ui';
 import { supabase } from '@/lib/supabaseClient';
 import { budgetLabel, displayDate, fmtDateTime, isHttpUrl, splitContact, timeAgo } from '@/lib/format';
 import type { Lead, Status } from '@/lib/types';
@@ -22,7 +22,6 @@ import {
   sumBudget,
   updateLeadStatus,
   type PipelineData,
-  type PipelineScope,
 } from '@/lib/pipeline-data';
 import { matchTag } from '@/components/leads/LeadBits';
 import { PipelineCard } from './PipelineCard';
@@ -46,7 +45,6 @@ export function PipelineBoard() {
   const params = useSearchParams();
   const { pushToast } = useShell();
 
-  const scope = (['services', 'trading'].includes(params.get('scope') ?? '') ? params.get('scope') : 'all') as PipelineScope;
   const query = params.get('q') ?? '';
   const minFit = Math.max(0, Math.min(95, Number(params.get('fit') ?? 0) || 0));
   const showIgnored = params.get('ignored') === '1';
@@ -125,13 +123,11 @@ export function PipelineBoard() {
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (leads ?? []).filter((l) => {
-      if (scope === 'services' && l.lead_kind === 'trade') return false;
-      if (scope === 'trading' && l.lead_kind !== 'trade') return false;
       if (minFit > 0 && (l.fit_score ?? 0) < minFit) return false;
-      if (q && !`${l.title} ${l.source} ${l.company_name ?? ''} ${l.author ?? ''} ${l.game ?? ''}`.toLowerCase().includes(q)) return false;
+      if (q && !`${l.title} ${l.source} ${l.company_name ?? ''} ${l.author ?? ''}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [leads, scope, minFit, query]);
+  }, [leads, minFit, query]);
 
   const columns = showIgnored ? [...COLUMN_STATUSES, 'Ignored' as Status] : COLUMN_STATUSES;
   const byStatus = useMemo(() => {
@@ -194,7 +190,7 @@ export function PipelineBoard() {
 
   const preview = previewId ? leads?.find((l) => l.id === previewId) ?? null : null;
   const openLead = useCallback((l: Lead) => setParam({ lead: l.id }), [setParam]);
-  const filtersOn = scope !== 'all' || !!query || minFit > 0;
+  const filtersOn = !!query || minFit > 0;
   const truncated = data ? data.total > data.leads.length : false;
 
   return (
@@ -210,16 +206,6 @@ export function PipelineBoard() {
       />
 
       <div className="mb-3 flex flex-wrap items-end gap-x-4 gap-y-3">
-        <SegmentedControl
-          label="Show"
-          value={scope}
-          onChange={(v) => setParam({ scope: v === 'all' ? null : v })}
-          options={[
-            { id: 'all', label: 'All' },
-            { id: 'services', label: 'Services' },
-            { id: 'trading', label: 'Trading' },
-          ]}
-        />
         <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <label htmlFor="pipe-search" className="sr-only">
             Search leads
@@ -236,7 +222,7 @@ export function PipelineBoard() {
             size="sm"
             onClick={() => {
               setSearch('');
-              setParam({ scope: null, q: null, fit: null });
+              setParam({ q: null, fit: null });
             }}
           >
             Clear filters
@@ -534,17 +520,16 @@ function PreviewDrawer({
           <div className="flex flex-wrap items-center gap-1.5">
             <StatusBadge status={l.status} />
             {(() => {
-              const t = l.lead_kind === 'trade' ? null : matchTag(l);
+              const t = matchTag(l);
               return t ? <Badge tone={t.tone}>{t.label}</Badge> : null;
             })()}
-            {l.lead_kind === 'trade' && l.trade_side && <Badge tone="accent">{l.trade_side === 'buyer' ? 'Buyer' : 'Seller'}</Badge>}
           </div>
 
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-[13px]">
             <Item label="Source" value={l.source_detail ? `${l.source} / ${l.source_detail}` : l.source} />
             <Item label="Found" value={`${timeAgo(displayDate(l))}`} />
             <Item label="Budget" value={budget ?? 'Not stated'} mono />
-            {l.lead_kind !== 'trade' && l.category && <Item label="Type" value={l.category} />}
+            {l.category && <Item label="Type" value={l.category} />}
             {l.fit_score != null && <Item label="Fit with what you offer" value={`${l.fit_score} out of 100`} />}
             {l.trust_level && <Item label="Can I trust it?" value={`${l.trust_level === 'High' ? 'Looks real' : l.trust_level === 'Medium' ? 'Check first' : 'Be careful'}${l.trust_score != null ? ` (${l.trust_score})` : ''}`} />}
             <Item label="Message status" value={(outreach && OUTREACH_LABEL[outreach]) || 'Nothing sent yet'} />
@@ -619,7 +604,7 @@ function DrawerFooter({ lead, onMove, showIgnored }: { lead: Lead; onMove: (lead
     <>
       <MoveMenu current={lead.status} title={lead.title} showIgnored={showIgnored} onMove={(to) => onMove(lead, to)} />
       <Link href={leadHref(lead)} className={buttonClass('primary')}>
-        Open in {lead.lead_kind === 'trade' ? 'Trading' : 'Leads'}
+        Open in Leads
       </Link>
     </>
   );

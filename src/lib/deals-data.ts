@@ -1,7 +1,7 @@
 // Deals module logic: loading, saving, stage changes (with lead status side effects), KPIs, monthly series, CSV.
 import { supabase } from './supabaseClient';
 import { hostOf, normalizeLead } from './format';
-import { normalizeDeal, type Deal, type DealKind, type DealStage } from './types-platform';
+import { normalizeDeal, type Deal, type DealStage } from './types-platform';
 import type { Lead } from './types';
 
 export const DEAL_CAP = 5000;
@@ -36,13 +36,9 @@ export async function fetchDeals(): Promise<Deal[]> {
 }
 
 export type DealInput = {
-  kind: DealKind;
-  direction: 'sell' | 'buy';
   title: string;
   company: string;
   contact: string;
-  game: string;
-  item_type: string;
   platform: string;
   value: string;
   cost: string;
@@ -54,13 +50,9 @@ export type DealInput = {
 };
 
 export const EMPTY_INPUT: DealInput = {
-  kind: 'service',
-  direction: 'sell',
   title: '',
   company: '',
   contact: '',
-  game: '',
-  item_type: '',
   platform: '',
   value: '',
   cost: '',
@@ -73,13 +65,9 @@ export const EMPTY_INPUT: DealInput = {
 
 export function inputFromDeal(d: Deal): DealInput {
   return {
-    kind: d.kind,
-    direction: d.direction,
     title: d.title,
     company: d.company ?? '',
     contact: d.contact ?? '',
-    game: d.game ?? '',
-    item_type: d.item_type ?? '',
     platform: d.platform ?? '',
     value: d.value === null ? '' : String(d.value),
     cost: d.cost === null ? '' : String(d.cost),
@@ -93,19 +81,13 @@ export function inputFromDeal(d: Deal): DealInput {
 
 /** Prefill a new deal from a lead's enrichment columns. */
 export function inputFromLead(l: Lead): DealInput {
-  const isTrade = l.lead_kind === 'trade';
   const company = l.company_name || (l.website ? hostOf(l.website) : '') || '';
   const contact = l.owner_name || l.best_email || l.author || '';
   return {
     ...EMPTY_INPUT,
-    kind: isTrade ? 'trade' : 'service',
-    // A seller supplies goods (I buy); a buyer wants goods (I sell). Services are always sell.
-    direction: isTrade && l.trade_side === 'seller' ? 'buy' : 'sell',
     title: l.title,
     company,
     contact,
-    game: isTrade ? l.game ?? '' : '',
-    item_type: isTrade ? l.item_type ?? '' : '',
     platform: l.source || '',
     value: l.budget_amount !== null && l.budget_amount !== undefined ? String(l.budget_amount) : '',
     lead_id: l.id,
@@ -147,17 +129,14 @@ export function validateInput(i: DealInput): Record<string, string> {
 function row(i: DealInput, prev: Deal | null) {
   const closing = i.stage === 'done' || i.stage === 'cancelled';
   const closed_at = closing ? prev?.closed_at ?? new Date().toISOString() : null;
-  const isTrade = i.kind === 'trade';
   return {
     lead_id: i.lead_id,
-    kind: i.kind,
-    direction: isTrade ? i.direction : 'sell',
+    kind: 'service', // the table still has this column; every deal is a service deal now
+    direction: 'sell',
     stage: i.stage,
     title: i.title.trim(),
     company: i.company.trim() || null,
     contact: i.contact.trim() || null,
-    game: isTrade ? i.game.trim() || null : null,
-    item_type: isTrade ? i.item_type.trim() || null : null,
     platform: i.platform.trim() || null,
     value: numOrNull(i.value),
     cost: numOrNull(i.cost),
@@ -273,8 +252,8 @@ function csvCell(v: unknown): string {
 }
 
 export function dealsToCsv(list: Deal[]): string {
-  const head = ['Title', 'Kind', 'Direction', 'Stage', 'Company', 'Contact', 'Game', 'Item type', 'Platform', 'Value', 'Cost', 'Profit', 'Currency', 'Expected close', 'Opened', 'Closed', 'Notes', 'Lead id'];
-  const rows = list.map((d) => [d.title, d.kind, d.direction, d.stage, d.company, d.contact, d.game, d.item_type, d.platform, d.value, d.cost, d.value !== null || d.cost !== null ? profitOf(d) : '', d.currency, d.expected_close, d.opened_at, d.closed_at, d.notes, d.lead_id]);
+  const head = ['Title', 'Stage', 'Company', 'Contact', 'Platform', 'Value', 'Cost', 'Profit', 'Currency', 'Expected close', 'Opened', 'Closed', 'Notes', 'Lead id'];
+  const rows = list.map((d) => [d.title, d.stage, d.company, d.contact, d.platform, d.value, d.cost, d.value !== null || d.cost !== null ? profitOf(d) : '', d.currency, d.expected_close, d.opened_at, d.closed_at, d.notes, d.lead_id]);
   return [head, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n');
 }
 

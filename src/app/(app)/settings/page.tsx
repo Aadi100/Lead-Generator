@@ -19,7 +19,6 @@ import SafetyTab from '@/components/settings/SafetyTab';
 import AppearanceTab from '@/components/settings/AppearanceTab';
 import DataTab from '@/components/settings/DataTab';
 import ProposalsTab from '@/components/settings/ProposalsTab';
-import TradingPointer, { StockPointer } from '@/components/settings/TradingPointer';
 import { HealthChip, useHealth, type Report } from '@/components/settings/StatusChip';
 import { CheckIcon, ChevronIcon } from '@/components/Icons';
 
@@ -45,13 +44,6 @@ function Panel({ tab }: { tab: SettingsTabId }) {
       return <AlertsTab />;
     case 'prospecting':
       return <ProspectingTab />;
-    case 'trading':
-      return (
-        <div className="space-y-4">
-          <TradingPointer />
-          <StockPointer />
-        </div>
-      );
     case 'proposals':
       return <ProposalsTab />;
     case 'appearance':

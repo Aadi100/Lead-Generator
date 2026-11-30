@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useJob } from '@/lib/jobs';
 import { defaultSetting, loadSettings } from '@/lib/settings';
-import { fmtDateTime, itemLabel } from '@/lib/format';
-import type { FilterLearning, TradeMarket, WritingRules } from '@/lib/types';
+import { fmtDateTime } from '@/lib/format';
+import type { FilterLearning, WritingRules } from '@/lib/types';
 import {
   RANGES,
   bucketize,
@@ -66,7 +66,6 @@ function AnalyticsView() {
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [learning, setLearning] = useState<FilterLearning>(() => defaultSetting('filter_learning'));
   const [rules, setRules] = useState<WritingRules>(() => defaultSetting('writing_rules'));
-  const [market, setMarket] = useState<TradeMarket>(() => defaultSetting('trade_market'));
   const filtersJob = useJob();
   const writingJob = useJob();
 
@@ -82,12 +81,11 @@ function AnalyticsView() {
     setLoading(true);
     setFailed(null);
     try {
-      const [d, s] = await Promise.all([fetchAnalytics(range), loadSettings(['filter_learning', 'writing_rules', 'trade_market'])]);
+      const [d, s] = await Promise.all([fetchAnalytics(range), loadSettings(['filter_learning', 'writing_rules'])]);
       setData(d);
       if (!s.error) {
         setLearning(s.values.filter_learning);
         setRules(s.values.writing_rules);
-        setMarket(s.values.trade_market);
       }
       setSettingsLoaded(true);
       const all = [...d.errors, ...(s.error ? [`Settings: ${s.error}`] : [])];
@@ -113,7 +111,7 @@ function AnalyticsView() {
   }, [leads]);
 
   const leadSeries = useMemo(
-    () => bucketize(range, leads.map((l) => ({ at: l.created, series: l.kind === 'trade' ? ('b' as const) : ('a' as const) }))),
+    () => bucketize(range, leads.map((l) => ({ at: l.created, series: l.kind === 'prospect' ? ('b' as const) : ('a' as const) }))),
     [leads, range],
   );
   const outSeries = useMemo(
@@ -174,7 +172,6 @@ function AnalyticsView() {
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'))
     .slice(0, 6);
-  const marketRows = [...market.rows].sort((a, b) => b.wanted - a.wanted || b.offered - a.offered).slice(0, 5);
 
   const funnelStages = [
     { label: 'Leads found', value: leads.length, tone: 'info' as const },
@@ -278,8 +275,8 @@ function AnalyticsView() {
                 unit={leadSeries.unit}
                 mode="stacked"
                 title="New leads over time"
-                a={{ name: 'Services leads', cls: 'fill-primary', swatch: 'bg-primary' }}
-                b={{ name: 'Game trading leads', cls: 'fill-accent', swatch: 'bg-accent' }}
+                a={{ name: 'People asking for work', cls: 'fill-primary', swatch: 'bg-primary' }}
+                b={{ name: 'Prospects found', cls: 'fill-accent', swatch: 'bg-accent' }}
               />
             )}
           </Card>
@@ -470,33 +467,6 @@ function AnalyticsView() {
         </Reveal>
       </div>
 
-      <Reveal>
-        <Card
-          title="Game market"
-          subtitle={market.generated_at ? `Last ${market.days} days, updated ${fmtDateTime(market.generated_at)}. ${market.totals.trade_leads} trade posts counted.` : 'What people want to buy in game trading posts'}
-          actions={
-            <Link href="/trading/market" className="btn inline-flex min-h-8 items-center rounded-ctl border border-border bg-surface px-3 text-[13px] font-semibold text-fg hover:bg-surface-2">
-              Open market
-            </Link>
-          }
-        >
-          {!settingsLoaded ? (
-            <ChartSkeleton h="h-28" />
-          ) : marketRows.length === 0 ? (
-            <p className="text-sm text-fg-subtle">Nothing here yet. This fills in after game trading is switched on in Settings and a few days of posts have been collected.</p>
-          ) : (
-            <BarList
-              items={marketRows.map((r) => ({
-                label: `${r.game}, ${itemLabel(r.item_type)}`,
-                value: r.wanted,
-                sub: `${r.wanted} want to buy, ${r.offered} selling${r.ratio !== null ? `, demand ${r.ratio.toFixed(1)} times supply` : ''}`,
-              }))}
-              tone="info"
-              format={(v) => `${v} buyers`}
-            />
-          )}
-        </Card>
-      </Reveal>
       </ShowDetails>
     </PageContainer>
   );

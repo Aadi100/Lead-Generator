@@ -10,7 +10,7 @@ let lastNagAt = 0;
 export function leadMessage(lead) {
   const where = [lead.source, lead.source_detail].filter(Boolean).join(' / ');
   const meta = [where, lead.category, lead.budget && lead.budget !== 'TBD' ? lead.budget : null].filter(Boolean).join(' · ');
-  const lines = [lead.trade_match, lead.title, meta, `Trust: ${lead.trust_level || '?'} (${lead.trust_score ?? '?'})${lead.fit_score != null ? ` · Match: ${lead.fit_score}` : ''}`];
+  const lines = [lead.title, meta, `Trust: ${lead.trust_level || '?'} (${lead.trust_score ?? '?'})${lead.fit_score != null ? ` · Match: ${lead.fit_score}` : ''}`];
   if (/^https?:\/\//i.test(lead.url || '')) lines.push(lead.url);
   lines.push(`Dashboard: ${dashboard()}`);
   return lines.filter(Boolean).join('\n');
@@ -21,7 +21,7 @@ async function scan() {
   const pushOn = await pushWanted('new_lead');
   if (!alerts.enabled && !pushOn) return;
   const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-  let q = sb.from('leads').select('*').is('alerted_at', null).or('lead_kind.eq.request,and(lead_kind.eq.trade,trade_match.not.is.null)').gte('created_at', since).gte('trust_score', Number(alerts.min_trust) || 70);
+  let q = sb.from('leads').select('*').is('alerted_at', null).eq('lead_kind', 'request').gte('created_at', since).gte('trust_score', Number(alerts.min_trust) || 70);
   if (alerts.only_non_suspicious !== false) q = q.eq('is_suspicious', false);
   const { data: leads, error } = await q.order('created_at').limit(50);
   if (error) throw new Error(error.message);

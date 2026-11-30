@@ -13,7 +13,7 @@ const DAY_MS = 86_400_000;
 
 export type DashSettings = Pick<
   SettingsMap,
-  'profile' | 'profile_summary' | 'sending' | 'smtp' | 'resend' | 'imap' | 'alerts' | 'trading' | 'trade_market' | 'trade_state' | 'integrations' | 'worker_status'
+  'profile' | 'profile_summary' | 'sending' | 'smtp' | 'resend' | 'imap' | 'alerts' | 'integrations' | 'worker_status'
 >;
 
 export type N8nStatus = { last_seen: string | null; last_error: { workflow: string; message: string; at: string | null } | null; errors_total: number };
@@ -26,7 +26,7 @@ export type DashRaw = {
   tasks: Task[];
   funnel: { found: number; pitched: number; replied: number; won: number };
   /** Exact totals from count queries (the row lists below are only what the page needs, never the whole table). */
-  counts: { newLeads24: number; highMatch: number; drafts: number; replies: number; buyersWaiting: number; sellers: number; matched: number; leadsTotal: number };
+  counts: { newLeads24: number; highMatch: number; drafts: number; replies: number; leadsTotal: number };
   hotLeads: Lead[];
   settings: DashSettings;
   n8n: N8nStatus;
@@ -61,8 +61,6 @@ export function dailySeries<T>(items: T[], days: number, when: (x: T) => string 
   return out;
 }
 
-export const isTrade = (l: Lead) => l.lead_kind === 'trade';
-
 export type Stat = { value: number; series: number[] };
 
 export type TodayData = {
@@ -89,10 +87,9 @@ export type DashModel = {
   stats: { newLeads: Stat; highMatch: Stat; drafts: Stat; replies: Stat; openDeals: Stat; revenue: Stat; profit: Stat };
   today: TodayData;
   funnel: DashRaw['funnel'];
-  perDay: { label: string; services: number; trading: number }[];
+  perDay: { label: string; services: number }[];
   topSources: { name: string; count: number; avgTrust: number | null }[];
   health: SourceHealth[];
-  trading: { buyersWaiting: number; sellers: number; matched: number; hot: { game: string; wanted: number; offered: number }[] };
   hasDeals: boolean;
   leadsTotal: number;
 };
@@ -107,7 +104,7 @@ export function computeModel(raw: DashRaw, now = Date.now()): DashModel {
   const { leads, outreach, replies, deals, tasks, counts } = raw;
   const today0 = startOfDay(now);
   const eod = endOfDay(now);
-  const services = leads.filter((l) => !isTrade(l));
+  const services = leads;
 
   // Stats
   const drafts = outreach.filter((o) => o.status === 'draft');
@@ -151,10 +148,9 @@ export function computeModel(raw: DashRaw, now = Date.now()): DashModel {
   // Leads per day (30)
   const perDay: DashModel['perDay'] = [];
   const svc = dailySeries(services, CHART_DAYS, (l) => l.created_at, () => 1, now);
-  const trd = dailySeries(leads.filter(isTrade), CHART_DAYS, (l) => l.created_at, () => 1, now);
   for (let i = 0; i < CHART_DAYS; i++) {
     const d = new Date(today0 - (CHART_DAYS - 1 - i) * DAY_MS);
-    perDay.push({ label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), services: svc[i], trading: trd[i] });
+    perDay.push({ label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), services: svc[i] });
   }
 
   // Top sources (7 days) and health
@@ -192,19 +188,7 @@ export function computeModel(raw: DashRaw, now = Date.now()): DashModel {
   const order = { stale: 0, slow: 1, fresh: 2, manual: 3 } as const;
   health.sort((a, b) => order[a.state] - order[b.state] || b.count24h - a.count24h || a.name.localeCompare(b.name));
 
-  // Trading
-  const trading = {
-    buyersWaiting: counts.buyersWaiting,
-    sellers: counts.sellers,
-    matched: counts.matched,
-    hot: [...raw.settings.trade_market.rows]
-      .sort((a, b) => b.wanted - a.wanted)
-      .filter((r) => r.wanted > 0)
-      .slice(0, 3)
-      .map((r) => ({ game: r.game || 'Other', wanted: r.wanted, offered: r.offered })),
-  };
-
-  return { stats, today: todayData, funnel: raw.funnel, perDay, topSources, health, trading, hasDeals: deals.length > 0, leadsTotal: counts.leadsTotal };
+  return { stats, today: todayData, funnel: raw.funnel, perDay, topSources, health, hasDeals: deals.length > 0, leadsTotal: counts.leadsTotal };
 }
 
 function n8nFrom(v: unknown): N8nStatus {
@@ -238,8 +222,8 @@ const dedupe = <T extends { id: string }>(rows: T[]): T[] => {
 };
 
 export async function fetchDashboard(): Promise<{ raw: DashRaw | null; error: string | null }> {
-  const keys = ['profile', 'profile_summary', 'sending', 'smtp', 'resend', 'imap', 'alerts', 'trading', 'trade_market', 'trade_state', 'integrations', 'worker_status'] as const;
-  const leadCols = 'id,title,url,source,source_detail,status,created_at,lead_kind,trade_side,trade_match,game,item_type,fit_score,trust_score,trust_level,pitched_at,replied_at,category,budget_amount';
+  const keys = ['profile', 'profile_summary', 'sending', 'smtp', 'resend', 'imap', 'alerts', 'integrations', 'worker_status'] as const;
+  const leadCols = 'id,title,url,source,source_detail,status,created_at,lead_kind,fit_score,trust_score,trust_level,pitched_at,replied_at,category,budget_amount';
   const outCols = 'id,lead_id,step,channel,to_email,to_name,subject,status,due_at,sent_at,created_at,updated_at,leads(title)';
   const repCols = 'id,outreach_id,lead_id,from_email,from_name,subject,summary,category,handled,received_at,created_at';
   const now = Date.now();
@@ -249,10 +233,9 @@ export async function fetchDashboard(): Promise<{ raw: DashRaw | null; error: st
   const eod = new Date(endOfDay(now)).toISOString();
   const head = { count: 'exact' as const, head: true };
   const svc = () => supabase.from('leads').select('id', head).neq('lead_kind', 'trade');
-  const liveTrade = () => supabase.from('leads').select('id', head).eq('lead_kind', 'trade').eq('status', 'New');
 
   const [leadsQ, outRecent, outDrafts, outDue, repRecent, repOpen, dealsQ, tasksQ, hotQ, settingsQ, n8nQ, ...c] = await Promise.all([
-    allRows((f, t) => supabase.from('leads').select(leadCols).gte('created_at', since30).order('created_at', { ascending: false }).range(f, t)),
+    allRows((f, t) => supabase.from('leads').select(leadCols).neq('lead_kind', 'trade').gte('created_at', since30).order('created_at', { ascending: false }).range(f, t)),
     allRows((f, t) => supabase.from('outreach').select(outCols).gte('created_at', since14).order('created_at', { ascending: false }).range(f, t)),
     supabase.from('outreach').select(outCols).eq('status', 'draft').order('created_at', { ascending: false }).limit(50),
     supabase.from('outreach').select(outCols).eq('status', 'scheduled').lte('due_at', eod).limit(50),
@@ -271,10 +254,7 @@ export async function fetchDashboard(): Promise<{ raw: DashRaw | null; error: st
     svc().eq('status', 'New').gte('fit_score', 70), // 5 high match
     supabase.from('outreach').select('id', head).eq('status', 'draft'), // 6 drafts
     supabase.from('replies').select('id', head).eq('handled', false), // 7 replies
-    liveTrade().eq('trade_side', 'buyer').not('trade_match', 'is', null), // 8
-    liveTrade().eq('trade_side', 'seller'), // 9
-    liveTrade().not('trade_match', 'is', null), // 10
-    supabase.from('leads').select('id', head), // 11 all leads
+    svc(), // 8 all leads
   ]);
 
   if (leadsQ.error && leadsQ.rows.length === 0) return { raw: null, error: leadsQ.error };
@@ -292,7 +272,7 @@ export async function fetchDashboard(): Promise<{ raw: DashRaw | null; error: st
       deals: dealsQ.rows.map(normalizeDeal),
       tasks: tasksQ.rows.map(normalizeTask),
       funnel: { found: n(0), pitched: n(1), replied: n(2), won: n(3) },
-      counts: { newLeads24: n(4), highMatch: n(5), drafts: n(6), replies: n(7), buyersWaiting: n(8), sellers: n(9), matched: n(10), leadsTotal: n(11) },
+      counts: { newLeads24: n(4), highMatch: n(5), drafts: n(6), replies: n(7), leadsTotal: n(8) },
       hotLeads: ((hotQ.data ?? []) as Row[]).map(normalizeLead),
       settings: settingsQ.values as DashSettings,
       n8n: n8nFrom(n8nQ.data?.value),
@@ -347,13 +327,12 @@ export type SetupStep = { id: string; title: string; text: string; href?: string
 
 /** Same checklist as the Leads onboarding card, computed from already loaded settings. */
 export function setupSteps(s: DashSettings, workerOnline: boolean): SetupStep[] {
-  const { profile, profile_summary: summary, sending, smtp, resend, imap, alerts, trading } = s;
+  const { profile, profile_summary: summary, sending, smtp, resend, imap, alerts } = s;
   const hasLinks = profile.websites.some((w) => w.trim()) || profile.links.some((l) => l.trim());
   const emailReady = sending.from_email.trim() !== '' && ((sending.provider === 'smtp' && smtp.host.trim() !== '') || (sending.provider === 'resend' && resend.api_key.trim() !== ''));
   const alertsReady = alerts.enabled && !!(alerts.email.to || (alerts.whatsapp.phone && alerts.whatsapp.apikey));
   return [
     { id: 'profile', title: 'Tell me about you', text: 'Add your name and links, then press "Learn from my links".', href: '/settings#profile', done: !!profile.your_name.trim() && hasLinks && !!summary.generated_at },
-    { id: 'trading', title: 'Say what you sell or want', text: 'Optional. Finds game buyers and sellers.', href: '/trading/catalog', done: trading.enabled && trading.i_sell.length + trading.i_want.length > 0, optional: true },
     { id: 'email', title: 'Connect email sending', text: 'Add SMTP details or a Resend key.', href: '/settings#email', done: emailReady },
     { id: 'inbox', title: 'Connect your inbox', text: 'Optional. Spots replies for you.', href: '/settings#replies', done: imap.enabled && imap.host.trim() !== '' && imap.user.trim() !== '', optional: true },
     { id: 'alerts', title: 'Turn on instant alerts', text: 'Optional. A message when a strong lead arrives.', href: '/settings#alerts', done: alertsReady, optional: true },

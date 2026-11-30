@@ -149,7 +149,7 @@ export function normalizeLead(raw: Record<string, unknown>): Lead {
     is_suspicious: raw.is_suspicious === true,
     flags: strArray(raw.flags),
     notes: str(raw.notes),
-    lead_kind: raw.lead_kind === 'prospect' ? 'prospect' : raw.lead_kind === 'trade' ? 'trade' : 'request',
+    lead_kind: raw.lead_kind === 'prospect' ? 'prospect' : 'request',
     enrich_status: ENRICH_STATUSES.includes(raw.enrich_status as EnrichStatus) ? (raw.enrich_status as EnrichStatus) : null,
     enriched_at: str(raw.enriched_at),
     enrich_error: str(raw.enrich_error),
@@ -169,35 +169,10 @@ export function normalizeLead(raw: Record<string, unknown>): Lead {
     pitched_at: str(raw.pitched_at),
     replied_at: str(raw.replied_at),
     outcome_note: str(raw.outcome_note),
-    trade_side: raw.trade_side === 'buyer' || raw.trade_side === 'seller' ? raw.trade_side : null,
-    game: str(raw.game),
-    item_type: str(raw.item_type),
-    trade_match: str(raw.trade_match),
-    price_verdict: raw.price_verdict === 'below' || raw.price_verdict === 'fair' || raw.price_verdict === 'above' ? raw.price_verdict : null,
-    price_pct: num(raw.price_pct),
-    market_median: num(raw.market_median),
-    market_samples: num(raw.market_samples),
-    market_basis: raw.market_basis === 'sold' || raw.market_basis === 'asking' ? raw.market_basis : null,
-    stock_item_id: str(raw.stock_item_id),
     learned_score: num(raw.learned_score) === null ? null : Math.max(0, Math.min(100, Math.round(num(raw.learned_score) as number))),
     learned_reasons: learnedReasons(raw.learned_reasons),
     learned_weight: num(raw.learned_weight),
   };
-}
-
-export const ITEM_TYPE_LABEL: Record<string, string> = {
-  account: 'Accounts',
-  boosting: 'Boosting',
-  'top-up': 'Top-ups',
-  currency: 'In-game currency',
-  items: 'Items and skins',
-  keys: 'Keys and gift cards',
-  other: 'Other',
-};
-
-export function itemLabel(t: string | null): string {
-  if (!t) return '';
-  return ITEM_TYPE_LABEL[t] ?? t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 export function isHttpUrl(url: string): boolean {

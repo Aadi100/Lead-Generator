@@ -9,8 +9,8 @@ import { Step } from './Step';
 import { CopyIcon, SendIcon } from '../Icons';
 
 const SITE_TIPS: { site: string; tip: string }[] = [
-  { site: 'Eldorado, G2G, Z2U, FunPay', tip: 'Open a listing or search results page, then click the bookmark. It picks up each offer that shows a price.' },
-  { site: 'Any other site', tip: 'Select the text you care about and click the bookmark. With nothing selected it looks for offers that show a price.' },
+  { site: 'Fiverr, Upwork', tip: 'Open one request or job yourself, then click the bookmark. It reads what is on your screen.' },
+  { site: 'Any other site', tip: 'Select the text you care about and click the bookmark. With nothing selected it reads the post on the page.' },
 ];
 
 export default function InstallCard() {
@@ -100,7 +100,7 @@ export default function InstallCard() {
           <ul className="mt-1 list-disc space-y-1 pl-5">
             <li>It only sees what is on your screen at that moment. It cannot see anything you have not opened.</li>
             <li>Fiverr buyer requests and Upwork jobs need you to be logged in, so Lead Radar never fetches them. Open one yourself and click the bookmark: it reads the request or job on screen. Upwork alert emails can also be read from your inbox (Settings &gt; Connections).</li>
-            <li>It works best on pages that list offers with prices. On other pages, select the text first.</li>
+            <li>It works best on a single post or job page. On other pages, select the text first.</li>
             <li>Only capture from servers and groups you are a member of, and keep to each site&apos;s rules.</li>
             <li>The bookmark opens this dashboard at {origin || 'this address'}, so it only works on the computer where the dashboard runs.</li>
             <li>A few sites block bookmarks. If nothing happens, copy the text and use "Other ways to add a lead" below.</li>

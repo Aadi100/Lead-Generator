@@ -176,7 +176,7 @@ export default function ConnectionsTab() {
               id="cn-serper"
               name="serper"
               title="Google search (Serper)"
-              what="Finds public posts on LinkedIn, X, Facebook groups, Reddit and other sites through Google, for web, app and design work, and for game trading."
+              what="Finds public posts on LinkedIn, X, Facebook groups, Reddit and other sites through Google, for web, app and design work."
               enabled={c.serper.enabled}
               onToggle={(v) => form.patch({ serper: { ...c.serper, enabled: v } })}
               hasKey={c.serper.api_key.trim() !== ''}
@@ -198,7 +198,6 @@ export default function ConnectionsTab() {
               </Field>
               <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
                 <Toggle id="cn-serper-svc" checked={c.serper.services} onChange={(v) => form.patch({ serper: { ...c.serper, services: v } })} label="Look for web, app and design work" />
-                <Toggle id="cn-serper-trd" checked={c.serper.trading} onChange={(v) => form.patch({ serper: { ...c.serper, trading: v } })} label="Look for game trading posts" />
                 <Toggle id="cn-serper-ih" checked={c.serper.indiehackers} onChange={(v) => form.patch({ serper: { ...c.serper, indiehackers: v } })} label="Indie Hackers posts" />
                 <Toggle id="cn-serper-li" checked={c.serper.linkedin} onChange={(v) => form.patch({ serper: { ...c.serper, linkedin: v } })} label="LinkedIn job and contract posts" />
                 <Toggle id="cn-serper-fv" checked={c.serper.fiverr} onChange={(v) => form.patch({ serper: { ...c.serper, fiverr: v } })} label="Fiverr-style freelancer requests" />
@@ -265,7 +264,7 @@ export default function ConnectionsTab() {
               id="cn-x"
               name="x"
               title="X (Twitter)"
-              what="Finds people on X who ask for a developer, designer or game items. It also checks how old the account is and how many followers it has."
+              what="Finds people on X who ask for a developer or designer. It also checks how old the account is and how many followers it has."
               enabled={c.x.enabled}
               onToggle={(v) => form.patch({ x: { ...c.x, enabled: v } })}
               hasKey={c.x.bearer_token.trim() !== ''}

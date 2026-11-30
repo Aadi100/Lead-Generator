@@ -1,11 +1,10 @@
 import { log } from '../lib/log.mjs';
-import { getSetting } from '../lib/settings.mjs';
 import { fetchJson } from '../lib/http-fetch.mjs';
 import { insertLeads } from '../lib/leads-db.mjs';
 import {
-  getIntegrations, loadScorer, loadTrade, recordStatus, backoffActive, startBackoff, explainHttp, prepareLead, makeTask,
+  getIntegrations, loadScorer, recordStatus, backoffActive, startBackoff, explainHttp, prepareLead, makeTask,
 } from '../lib/src-common.mjs';
-import { serviceQueries, tradeQueries, leadsFromSerper } from '../lib/src-serper.mjs';
+import { serviceQueries, leadsFromSerper } from '../lib/src-serper.mjs';
 
 export async function runSerper(deps = {}) {
   const d = { fetchJson, insert: insertLeads, setStatus: recordStatus, ...deps };
@@ -13,11 +12,7 @@ export async function runSerper(deps = {}) {
   if (!cfg.enabled || !cfg.api_key) return { skipped: 'off' };
   if (backoffActive('serper', cfg.api_key)) return { skipped: 'backoff' };
 
-  const trading = d.trading || (await getSetting('trading'));
-  const queries = [
-    ...(cfg.services !== false ? serviceQueries() : []),
-    ...(cfg.trading !== false && trading.enabled ? tradeQueries(trading) : []),
-  ];
+  const queries = cfg.services !== false ? serviceQueries() : [];
   if (!queries.length) return { skipped: 'nothing to search' };
 
   const results = [];
@@ -32,8 +27,7 @@ export async function runSerper(deps = {}) {
   }
 
   const scorer = d.scorer || (await loadScorer());
-  const trade = 'trade' in d ? d.trade : await loadTrade();
-  const { leads, skippedTrade } = leadsFromSerper(results, { scorer, trade });
+  const { leads } = leadsFromSerper(results, { scorer });
   const inserted = leads.length ? await d.insert(leads.map(prepareLead)) : 0;
 
   if (failure) {
@@ -44,7 +38,7 @@ export async function runSerper(deps = {}) {
     return { failed: failure.status, searches: results.length, inserted };
   }
   await d.setStatus('serper', true, `Working. Last run: ${results.length} searches, ${leads.length} matching posts, ${inserted} new.`);
-  return { searches: results.length, matched: leads.length, inserted, skippedTrade };
+  return { searches: results.length, matched: leads.length, inserted };
 }
 
 export const jobs = {};

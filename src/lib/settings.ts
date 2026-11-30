@@ -7,8 +7,6 @@ import type {
   IntegrationName,
   IntegrationsSettings,
   SettingsMap,
-  TradeEntry,
-  TradingSuggestions,
 } from './types';
 
 type Raw = Record<string, unknown>;
@@ -26,45 +24,6 @@ const b = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const numList = (v: unknown, d: number[]): number[] =>
   Array.isArray(v) ? v.map((x) => Number(x)).filter((x) => Number.isFinite(x)) : d;
-
-const optNum = (v: unknown): number | null => {
-  const x = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
-  return Number.isFinite(x) ? x : null;
-};
-
-function tradeEntries(v: unknown): TradeEntry[] {
-  if (!Array.isArray(v)) return [];
-  return v.map((x, i) => {
-    const o = obj(x);
-    return {
-      id: s(o.id) || `entry-${i}`,
-      label: s(o.label),
-      game: s(o.game),
-      item_type: s(o.item_type),
-      keywords: list(o.keywords),
-      price: optNum(o.price),
-    };
-  });
-}
-
-function tradingSuggestions(v: unknown): TradingSuggestions | null {
-  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
-  const o = obj(v);
-  const items = Array.isArray(o.items)
-    ? o.items.map((x) => {
-        const it = obj(x);
-        return {
-          title: s(it.title),
-          why: s(it.why),
-          game: s(it.game),
-          item_type: s(it.item_type),
-          basis: it.basis === 'observed' ? ('observed' as const) : ('general knowledge' as const),
-          confidence: it.confidence === 'high' ? ('high' as const) : it.confidence === 'low' ? ('low' as const) : ('medium' as const),
-        };
-      })
-    : [];
-  return { generated_at: sn(o.generated_at), mode: o.mode === 'claude' ? 'claude' : 'heuristic', notes: s(o.notes), items: items.filter((i) => i.title) };
-}
 
 function integrationStatus(v: unknown): IntegrationsSettings['status'] {
   const out: IntegrationsSettings['status'] = {};
@@ -178,49 +137,12 @@ const SANITIZERS: { [K in keyof SettingsMap]: (r: Raw) => SettingsMap[K] } = {
       whatsapp: { phone: s(wa.phone), apikey: s(wa.apikey) },
     };
   },
-  trading: (r) => {
-    return {
-      enabled: b(r.enabled, false),
-      i_sell: tradeEntries(r.i_sell),
-      i_want: tradeEntries(r.i_want),
-      games: list(r.games),
-      extra_subreddits: list(r.extra_subreddits),
-      suggestions: tradingSuggestions(r.suggestions),
-      last_run: sn(r.last_run),
-      last_result: typeof r.last_result === 'string' ? r.last_result : r.last_result && typeof r.last_result === 'object' ? (r.last_result as Raw) : null,
-      updated_at: sn(r.updated_at),
-    };
-  },
-  trade_market: (r) => ({
-    generated_at: sn(r.generated_at),
-    days: n(r.days, 30),
-    rows: Array.isArray(r.rows)
-      ? r.rows
-          .map((x) => {
-            const o = obj(x);
-            return {
-              game: s(o.game),
-              item_type: s(o.item_type),
-              wanted: n(o.wanted, 0),
-              offered: n(o.offered, 0),
-              median_price: optNum(o.median_price),
-              ratio: optNum(o.ratio),
-            };
-          })
-          .filter((row) => row.game)
-      : [],
-    totals: { trade_leads: n(obj(r.totals).trade_leads, 0) },
-  }),
-  trade_state: (r) => {
-    const reddit = obj(r.reddit);
-    return { reddit_last_run: sn(reddit.last_run), subs_ok: list(r.subs_ok) };
-  },
   integrations: (r) => {
     const sp = obj(r.serper);
     const x = obj(r.x);
     const rd = obj(r.reddit_api);
     return {
-      serper: { enabled: b(sp.enabled, false), api_key: s(sp.api_key), services: b(sp.services, true), trading: b(sp.trading, true), indiehackers: b(sp.indiehackers, true), linkedin: b(sp.linkedin, true), fiverr: b(sp.fiverr, true) },
+      serper: { enabled: b(sp.enabled, false), api_key: s(sp.api_key), services: b(sp.services, true), indiehackers: b(sp.indiehackers, true), linkedin: b(sp.linkedin, true), fiverr: b(sp.fiverr, true) },
       producthunt: { enabled: b(obj(r.producthunt).enabled, true), token: s(obj(r.producthunt).token) },
       x: { enabled: b(x.enabled, false), bearer_token: s(x.bearer_token) },
       reddit_api: { enabled: b(rd.enabled, false), client_id: s(rd.client_id), client_secret: s(rd.client_secret), username: s(rd.username) },
@@ -352,7 +274,7 @@ export async function patchSetting<K extends keyof SettingsMap>(
   return { value: sanitizeSetting(key, next), error: null };
 }
 
-type FormKey = 'profile' | 'sending' | 'smtp' | 'resend' | 'imap' | 'alerts' | 'ai' | 'prospecting' | 'targeting' | 'trading' | 'integrations';
+type FormKey = 'profile' | 'sending' | 'smtp' | 'resend' | 'imap' | 'alerts' | 'ai' | 'prospecting' | 'targeting' | 'integrations';
 
 export function useSettingForm<K extends FormKey>(key: K, owned?: (keyof SettingsMap[K])[]) {
   const [saved, setSaved] = useState<SettingsMap[K]>(() => defaultSetting(key));
