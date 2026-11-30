@@ -172,7 +172,7 @@ function HelpBody() {
           )}
         </div>
         <p className="text-sm text-fg-subtle" role="status" aria-live="polite">
-          {searching ? `${total} result${total === 1 ? '' : 's'}` : 'Tip: press Ctrl + K anywhere to jump to a page.'}
+          {searching ? `${total} result${total === 1 ? '' : 's'}` : 'Tip: Proposals, Sources and Capture are under More in the menu.'}
         </p>
       </div>
 

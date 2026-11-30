@@ -105,7 +105,7 @@ export async function fetchFeedPage(kinds: FeedKind[], before: string | null, li
       at: String(r.created_at ?? ''),
       title: str(r.title) ?? 'Untitled deal',
       detail: 'Deal started',
-      href: `/deals?deal=${r.id}`,
+      href: `/pipeline?view=deals&deal=${r.id}`,
     }));
     let closed = supabase.from('deals').select('id,title,stage,value,currency,closed_at').not('closed_at', 'is', null).order('closed_at', { ascending: false }).limit(limit);
     if (before) closed = closed.lt('closed_at', before);
@@ -115,7 +115,7 @@ export async function fetchFeedPage(kinds: FeedKind[], before: string | null, li
       at: String(r.closed_at ?? ''),
       title: str(r.title) ?? 'Untitled deal',
       detail: `Deal closed (${str(r.stage) ?? 'done'})`,
-      href: `/deals?deal=${r.id}`,
+      href: `/pipeline?view=deals&deal=${r.id}`,
     }));
   }
   if (want('task')) {

@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from './supabaseClient';
 import { loadSettings } from './settings';
 import { normalizeLead } from './format';
-import { normalizeDeal, normalizeTask, OPEN_DEAL_STAGES, type Deal, type Task } from './types-platform';
+import { normalizeDeal, normalizeTask, type Deal, type Task } from './types-platform';
 import type { Lead, OutreachRow, ReplyRow, SettingsMap } from './types';
 
-export const DAYS = 14;
-export const CHART_DAYS = 30;
+const DAYS = 14;
+const CHART_DAYS = 30;
 const DAY_MS = 86_400_000;
 
 export type DashSettings = Pick<
@@ -48,21 +48,6 @@ const ms = (iso: string | null | undefined): number => {
   return new Date(iso).getTime();
 };
 
-/** Daily buckets for the last `days` days, oldest first; `pick` returns the amount an item contributes (0 to skip) and its time. */
-export function dailySeries<T>(items: T[], days: number, when: (x: T) => string | null | undefined, amount: (x: T) => number = () => 1, now = Date.now()): number[] {
-  const today = startOfDay(now);
-  const out = new Array<number>(days).fill(0);
-  for (const it of items) {
-    const t = ms(when(it));
-    if (Number.isNaN(t)) continue;
-    const idx = days - 1 - Math.floor((today - startOfDay(t)) / DAY_MS);
-    if (idx >= 0 && idx < days) out[idx] += amount(it);
-  }
-  return out;
-}
-
-export type Stat = { value: number; series: number[] };
-
 export type TodayData = {
   tasks: Task[];
   drafts: OutreachRow[];
@@ -74,67 +59,23 @@ export type TodayData = {
   total: number;
 };
 
-export type SourceHealth = {
-  name: string;
-  last: string | null;
-  count24h: number;
-  count7d: number;
-  hoursAgo: number | null;
-  state: 'fresh' | 'slow' | 'stale' | 'manual';
-};
-
 export type DashModel = {
-  stats: { newLeads: Stat; highMatch: Stat; drafts: Stat; replies: Stat; openDeals: Stat; revenue: Stat; profit: Stat };
   today: TodayData;
-  funnel: DashRaw['funnel'];
-  perDay: { label: string; services: number }[];
-  topSources: { name: string; count: number; avgTrust: number | null }[];
-  health: SourceHealth[];
-  hasDeals: boolean;
-  leadsTotal: number;
 };
-
-const MANUAL_SOURCES = /capture|manual|website form|upwork|quick/i;
-
-export function prettySource(s: string): string {
-  return s.trim() || 'Unknown';
-}
 
 export function computeModel(raw: DashRaw, now = Date.now()): DashModel {
-  const { leads, outreach, replies, deals, tasks, counts } = raw;
-  const today0 = startOfDay(now);
+  const { outreach, replies, tasks, counts } = raw;
   const eod = endOfDay(now);
-  const services = leads;
 
-  // Stats
   const drafts = outreach.filter((o) => o.status === 'draft');
   const unhandled = replies.filter((r) => !r.handled);
-  const openDeals = deals.filter((d) => OPEN_DEAL_STAGES.includes(d.stage));
-  const monthStart = new Date(now);
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
-  const doneThisMonth = deals.filter((d) => d.stage === 'done' && ms(d.closed_at ?? d.updated_at) >= monthStart.getTime());
-  const revenue = doneThisMonth.reduce((s, d) => s + (d.value ?? 0), 0);
-  const profit = doneThisMonth.reduce((s, d) => s + ((d.value ?? 0) - (d.cost ?? 0)), 0);
-  const doneDeals = deals.filter((d) => d.stage === 'done');
 
-  const stats = {
-    newLeads: { value: counts.newLeads24, series: dailySeries(services, DAYS, (l) => l.created_at, () => 1, now) },
-    highMatch: { value: counts.highMatch, series: dailySeries(services.filter((l) => (l.fit_score ?? 0) >= 70), DAYS, (l) => l.created_at, () => 1, now) },
-    drafts: { value: counts.drafts, series: dailySeries(outreach.filter((o) => o.status === 'draft' || o.status === 'sent'), DAYS, (o) => o.created_at, () => 1, now) },
-    replies: { value: counts.replies, series: dailySeries(replies, DAYS, (r) => r.received_at ?? r.created_at, () => 1, now) },
-    openDeals: { value: openDeals.length, series: dailySeries(deals, DAYS, (d) => d.opened_at ?? d.created_at, () => 1, now) },
-    revenue: { value: revenue, series: dailySeries(doneDeals, DAYS, (d) => d.closed_at ?? d.updated_at, (d) => d.value ?? 0, now) },
-    profit: { value: profit, series: dailySeries(doneDeals, DAYS, (d) => d.closed_at ?? d.updated_at, (d) => (d.value ?? 0) - (d.cost ?? 0), now) },
-  };
-
-  // Today
   const dueTasks = tasks
     .filter((t) => !t.done && t.due_at && ms(t.due_at) <= eod)
     .sort((a, b) => ms(a.due_at) - ms(b.due_at));
   const followups = outreach.filter((o) => o.status === 'scheduled' && o.due_at && ms(o.due_at) <= eod).sort((a, b) => ms(a.due_at) - ms(b.due_at));
   const hot = raw.hotLeads;
-  const todayData: TodayData = {
+  const today: TodayData = {
     tasks: dueTasks,
     drafts,
     replies: unhandled,
@@ -145,50 +86,7 @@ export function computeModel(raw: DashRaw, now = Date.now()): DashModel {
     total: dueTasks.length + counts.drafts + counts.replies + followups.length + hot.length,
   };
 
-  // Leads per day (30)
-  const perDay: DashModel['perDay'] = [];
-  const svc = dailySeries(services, CHART_DAYS, (l) => l.created_at, () => 1, now);
-  for (let i = 0; i < CHART_DAYS; i++) {
-    const d = new Date(today0 - (CHART_DAYS - 1 - i) * DAY_MS);
-    perDay.push({ label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), services: svc[i] });
-  }
-
-  // Top sources (7 days) and health
-  const bySource = new Map<string, Lead[]>();
-  for (const l of leads) {
-    const k = prettySource(l.source);
-    const arr = bySource.get(k);
-    if (arr) arr.push(l);
-    else bySource.set(k, [l]);
-  }
-  const topSources = Array.from(bySource.entries())
-    .map(([name, ls]) => {
-      const week = ls.filter((l) => now - ms(l.created_at) <= 7 * DAY_MS);
-      const scored = week.filter((l) => l.trust_score != null);
-      return { name, count: week.length, avgTrust: scored.length ? Math.round(scored.reduce((s, l) => s + (l.trust_score ?? 0), 0) / scored.length) : null };
-    })
-    .filter((s) => s.count > 0)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 6);
-
-  const health: SourceHealth[] = Array.from(bySource.entries()).map(([name, ls]) => {
-    const last = ls.reduce<string | null>((m, l) => (!m || ms(l.created_at) > ms(m) ? l.created_at : m), null);
-    const hoursAgo = last ? Math.max(0, (now - ms(last)) / 3_600_000) : null;
-    const manual = MANUAL_SOURCES.test(name);
-    const state: SourceHealth['state'] = manual ? 'manual' : hoursAgo == null || hoursAgo > 72 ? 'stale' : hoursAgo > 24 ? 'slow' : 'fresh';
-    return {
-      name,
-      last,
-      hoursAgo,
-      count24h: ls.filter((l) => now - ms(l.created_at) <= DAY_MS).length,
-      count7d: ls.filter((l) => now - ms(l.created_at) <= 7 * DAY_MS).length,
-      state,
-    };
-  });
-  const order = { stale: 0, slow: 1, fresh: 2, manual: 3 } as const;
-  health.sort((a, b) => order[a.state] - order[b.state] || b.count24h - a.count24h || a.name.localeCompare(b.name));
-
-  return { stats, today: todayData, funnel: raw.funnel, perDay, topSources, health, hasDeals: deals.length > 0, leadsTotal: counts.leadsTotal };
+  return { today };
 }
 
 function n8nFrom(v: unknown): N8nStatus {
@@ -321,21 +219,4 @@ export function useDashboard(pollMs = 60_000) {
 
   const patchRaw = useCallback((fn: (r: DashRaw) => DashRaw) => setRaw((r) => (r ? fn(r) : r)), []);
   return { raw, loading, error, reload, patchRaw };
-}
-
-export type SetupStep = { id: string; title: string; text: string; href?: string; done: boolean; optional?: boolean };
-
-/** Same checklist as the Leads onboarding card, computed from already loaded settings. */
-export function setupSteps(s: DashSettings, workerOnline: boolean): SetupStep[] {
-  const { profile, profile_summary: summary, sending, smtp, resend, imap, alerts } = s;
-  const hasLinks = profile.websites.some((w) => w.trim()) || profile.links.some((l) => l.trim());
-  const emailReady = sending.from_email.trim() !== '' && ((sending.provider === 'smtp' && smtp.host.trim() !== '') || (sending.provider === 'resend' && resend.api_key.trim() !== ''));
-  const alertsReady = alerts.enabled && !!(alerts.email.to || (alerts.whatsapp.phone && alerts.whatsapp.apikey));
-  return [
-    { id: 'profile', title: 'Tell me about you', text: 'Add your name and links, then press "Learn from my links".', href: '/settings#profile', done: !!profile.your_name.trim() && hasLinks && !!summary.generated_at },
-    { id: 'email', title: 'Connect email sending', text: 'Add SMTP details or a Resend key.', href: '/settings#email', done: emailReady },
-    { id: 'inbox', title: 'Connect your inbox', text: 'Optional. Spots replies for you.', href: '/settings#replies', done: imap.enabled && imap.host.trim() !== '' && imap.user.trim() !== '', optional: true },
-    { id: 'alerts', title: 'Turn on instant alerts', text: 'Optional. A message when a strong lead arrives.', href: '/settings#alerts', done: alertsReady, optional: true },
-    { id: 'worker', title: 'Start the background helper', text: 'Run npm run worker and leave it open.', done: workerOnline },
-  ];
 }

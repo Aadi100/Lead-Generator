@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageContainer, PageHeader } from '@/components/shell';
+import PipelineViewSwitch from './PipelineViewSwitch';
 import { useShell } from '@/components/AppShell';
 import { ChevronIcon, ExternalIcon, FilterIcon, PipelineIcon, RefreshIcon, SearchIcon } from '@/components/Icons';
 import { Badge, Banner, Button, Checkbox, EmptyState, Field, Input, Modal, Skeleton, StatusBadge, Switch, Textarea, TrustBadge, buttonClass, cx, Drawer, CategoryChip } from '@/components/ui';
@@ -199,9 +200,12 @@ export function PipelineBoard() {
         title="Pipeline"
         subtitle="Every lead by stage. Drag a card to the next stage, or use its Move button. Won and Lost ask one quick question."
         actions={
-          <Button onClick={() => void load()} leftIcon={<RefreshIcon className={cx('h-4 w-4', loading && 'animate-spin')} />} disabled={loading}>
-            Refresh
-          </Button>
+          <>
+            <PipelineViewSwitch value="board" />
+            <Button onClick={() => void load()} leftIcon={<RefreshIcon className={cx('h-4 w-4', loading && 'animate-spin')} />} disabled={loading}>
+              Refresh
+            </Button>
+          </>
         }
       />
 

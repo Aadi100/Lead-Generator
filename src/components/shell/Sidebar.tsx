@@ -18,7 +18,8 @@ function AreaLink({ area, active, rail, count }: { area: NavArea; active: boolea
       aria-current={active ? 'page' : undefined}
       title={area.hint}
       className={cx(
-        'btn group relative flex h-10 items-center gap-3 rounded-ctl px-2.5 text-[15px] transition-colors duration-fast',
+        'btn group relative flex items-center gap-3 rounded-ctl px-2.5 transition-colors duration-fast',
+        area.quiet ? 'h-9 text-[13px]' : 'h-10 text-[15px]',
         center,
         active ? cx('z-10 font-medium', area.accent ? 'text-accent-text' : 'text-primary-text') : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
       )}

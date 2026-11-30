@@ -114,7 +114,7 @@ export default function ContactDrawer({ contact, open, onClose, onCopy }: { cont
       {c && (
         <div className="space-y-6 p-4 sm:p-5">
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => dealLead && router.push(`/deals?new=1&lead=${dealLead}`)} disabled={!dealLead} leftIcon={<PlusIcon className="h-4 w-4" />}>
+            <Button variant="primary" onClick={() => dealLead && router.push(`/pipeline?view=deals&new=1&lead=${dealLead}`)} disabled={!dealLead} leftIcon={<PlusIcon className="h-4 w-4" />}>
               Create deal
             </Button>
             <Button onClick={() => onCopy(c)} disabled={!c.bestEmail} leftIcon={<CopyIcon className="h-4 w-4" />}>
@@ -227,7 +227,7 @@ export default function ContactDrawer({ contact, open, onClose, onCopy }: { cont
                   </Link>
                   <StatusBadge status={l.status} />
                   <span className="text-xs text-fg-subtle">{timeAgo(l.created_at)}</span>
-                  <Link href={`/deals?new=1&lead=${l.id}`} className="text-xs text-primary-text hover:underline">
+                  <Link href={`/pipeline?view=deals&new=1&lead=${l.id}`} className="text-xs text-primary-text hover:underline">
                     Create deal
                   </Link>
                 </li>

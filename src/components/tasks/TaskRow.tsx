@@ -51,7 +51,7 @@ export const TaskRow = memo(function TaskRow({
     setEditing(false);
   };
 
-  const href = link ? (link.kind === 'lead' && task.lead_id ? `/leads?lead=${task.lead_id}` : '/deals') : null;
+  const href = link ? (link.kind === 'lead' && task.lead_id ? `/leads?lead=${task.lead_id}` : '/pipeline?view=deals') : null;
 
   if (editing) {
     return (

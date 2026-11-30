@@ -26,9 +26,9 @@ Foundation for every page. Read this before building or restyling a screen. Comp
 
 Dark mode: `data-theme="dark"` on `<html>` (set before paint by the init script). Tailwind `dark:` works through the `selector` strategy.
 
-## Glass and aurora
+## Glass surfaces
 
-- `<AuroraBackground />` (mounted once in `app/layout.tsx`) draws the drifting colour field. Keep `html` as the only opaque background; **never put an opaque background on `body` or page wrappers** or the aurora disappears.
+- The page background is the plain `html` colour (the animated aurora background was removed to keep the app simple).
 - `.glass` (cards/panels), `.glass-strong` (menus, drawers, modals), `.glass-subtle` (nested panels, dashed empty states), `.glass-edge-r/-b/-t` (sidebar, top bar, bottom bar).
 - Fallbacks: solid `surface` when `backdrop-filter` is unsupported or `prefers-reduced-transparency`.
 - Rules: at most 3 overlapping blurred layers; do not blur table rows, list items or cells; text on glass must stay AA.
@@ -55,7 +55,7 @@ Overlays (`Modal`, `Drawer`, palette, popovers) fade and blur the backdrop in an
 
 ## Primitives (all from `@/components/ui`)
 
-`Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Switch`, `Checkbox`, `TagInput`, `RepeatableInput`, `Tabs`, `SegmentedControl`, `Badge`, `Chip`, `StatusBadge`, `TrustBadge`, `CategoryChip`, `CountBadge`, `Card`, `StatTile`, `Banner`, `Notice`, `JobNote`, `SaveBar`, `EmptyState`, `Skeleton`, `SkeletonRows`, `ProgressBar`, `Modal`, `Drawer`, `ToastStack`, `Tooltip`, `Table` family, `Popover`, `MenuItem` (onClick receives the mouse event), `MenuLabel`, `MenuSeparator`, `Kbd`, `Divider`, `Avatar`, `Sparkline`, `MiniBars`, `FunnelChart`, `BarList`, `AuroraBackground`, `Stagger`, `Reveal`, `CountUp`.
+`Button`, `IconButton`, `Input`, `Textarea`, `Select`, `Field`, `Switch`, `Checkbox`, `TagInput`, `RepeatableInput`, `Tabs`, `SegmentedControl`, `Badge`, `Chip`, `StatusBadge`, `TrustBadge`, `CategoryChip`, `CountBadge`, `Card`, `StatTile`, `Banner`, `Notice`, `JobNote`, `SaveBar`, `EmptyState`, `Skeleton`, `SkeletonRows`, `ProgressBar`, `Modal`, `Drawer`, `ToastStack`, `Tooltip`, `Table` family, `Popover`, `MenuItem` (onClick receives the mouse event), `MenuLabel`, `MenuSeparator`, `Kbd`, `Divider`, `Avatar`, `Sparkline`, `MiniBars`, `FunnelChart`, `BarList`, `Stagger`, `Reveal`, `CountUp`.
 
 ```tsx
 import { Button, Card, EmptyState } from '@/components/ui';
@@ -73,23 +73,23 @@ export default function Page() {
 
 ## Shell contract
 
-Files: `src/components/AppShell.tsx` (state, realtime, toasts, `useShell`), `src/components/shell/*` (Sidebar, Topbar, TopbarMenus, MobileNav, CommandPalette, WorkerStatus, PageHeader, `nav.ts`, `counts.ts`).
+Files: `src/components/AppShell.tsx` (state, realtime, toasts, `useShell`), `src/components/shell/*` (Sidebar, Topbar, TopbarMenus, MobileNav, SectionTabs, WorkerStatus, PageHeader, `nav.ts`, `counts.ts`).
 
 Modules (single source of truth: `shell/nav.ts`):
 
-| Group | Routes |
+| Menu entry | Routes |
 | --- | --- |
-| Overview | `/` Dashboard |
-| Work | `/leads`, `/pipeline`, `/outbox`, `/tasks`, `/contacts`, `/deals` |
-| Insights | `/analytics` (`/insights` redirects), `/activity` |
-| Setup | `/sources`, `/capture`, `/settings`, `/help` |
+| Dashboard, Leads, Outbox, Pipeline, Tasks, Contacts, Reports, Settings | `/`, `/leads`, `/outbox`, `/pipeline`, `/tasks`, `/contacts`, `/analytics`, `/settings` |
+| More (small, at the bottom; shown as tabs) | `/proposals`, `/sources`, `/capture`, `/help` |
 
-Badges: Leads = new today, Outbox = drafts + unread replies, Tasks = due today/overdue, Deals = open. Counts live in `shell/counts.ts` and swallow errors. Bell uses `useActivityFeed` (`src/lib/activity.ts`, unread vs `lr:activity-seen`). `+` creates a lead (→ `/capture`), a task (modal inserting into `tasks`) or a deal (→ `/deals?new=1`). Mobile bottom bar: Dashboard, Leads, Pipeline, Outbox, More sheet. The command palette lists every module plus quick actions.
+Pipeline holds two views (`?view=deals` = the deals list). Reports holds two views (`?tab=activity` = the timeline). `/deals`, `/activity` and `/insights` redirect to them.
+
+Badges: Leads = new today, Outbox = drafts + unread replies, Tasks = due today/overdue. Counts live in `shell/counts.ts` and swallow errors. Bell uses `useActivityFeed` (`src/lib/activity.ts`, unread vs `lr:activity-seen`). `+` creates a lead (→ `/capture`), a task (modal inserting into `tasks`) or a deal (→ `/pipeline?view=deals&new=1`). Mobile bottom bar: Dashboard, Leads, Outbox, Pipeline, More sheet (the rest of the pages).
 
 ### Add a page
 
 1. Create `src/app/(app)/<route>/page.tsx` (client component if it uses hooks) with `PageContainer` + `PageHeader`.
-2. Add a `NavItem` to a group in `shell/nav.ts`; the sidebar, More sheet, palette and page title pick it up.
+2. Add a `NavItem` to a group in `shell/nav.ts`; the sidebar, More sheet and page title pick it up.
 3. For a badge, add a key to `BadgeKey` and a query in `counts.ts`, then set `badge` on the item.
 4. Platform tables types live in `src/lib/types-platform.ts` (`Deal`, `Task`).
 
@@ -107,12 +107,12 @@ Module pages are owned by the forks that build them (Dashboard, Pipeline, Tasks,
 
 Rules: one easing (`--ease-out`), durations `--dur-fast` 120, `--dur` 180, `--dur-slow` 260, `--dur-draw` 640 (charts only); page transition 220. Animate transform/opacity (clip-path for bar fills). Exits are about 65% of the enter time. Motion must say where something came from, what changed, what is live or loading. Only two ambient loops exist (logo sweep, live ping); both pause when the tab is hidden (`html[data-hidden]`, set by `shell/MotionRuntime`) and under reduced motion. No springs, confetti or bobbing blobs.
 
-- Canvas: `AuroraBackground` = quiet colour fields + dot grid (radial fade) + radar rings (top-right, opacity .04-.05) + film grain.
+- Canvas: plain page colour (no animated background).
 - `RadarMark` (ui): logo tile with a 9 s conic beam. `.ping-ring` (inside a `relative` dot, `text-*` colour): soft live ping.
 - `useBlip(value)` returns `'blip'` (number went up: pop + one-shot ring), `'badge-pop'` (other change) or `''`. Put it on the element: `className={useBlip(n)}`. `CountBadge` already does this; `--blip-color` sets the ring colour. Keep `animate-fresh`/`.row-new` for new table rows.
 - Spotlight: `.glass`, `.glass-strong` and `[data-spotlight]` follow the pointer automatically (fine pointers only).
 - `useSlider(activeKey)` + `.slider-thumb` + `data-on="true"` on the active child: sliding thumb (Tabs, SegmentedControl, sidebar `.nav-pill`).
-- `usePresence(open, exitMs)` keeps a panel mounted for its exit; used by Modal, Drawer, Popover, CommandPalette. Classes `animate-pop` / `animate-pop-out`.
+- `usePresence(open, exitMs)` keeps a panel mounted for its exit; used by Modal, Drawer, Popover. Classes `animate-pop` / `animate-pop-out`.
 - `CountUp` counts up on mount and re-ticks on change. Charts draw/grow on mount (`draw-line`, `grow-y`, `fill-in` with `--i` stagger).
 - Lists: `.item-in` (slide + highlight on insert), `<Collapse open>` / `.collapse-row[data-open]` (removal). Toasts show a countdown bar that pauses on hover.
 - `shell/MotionRuntime` also draws the thin route progress bar (`.route-progress`).

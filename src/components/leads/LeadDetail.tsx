@@ -137,7 +137,7 @@ export default function LeadDetail(props: LeadDetailProps) {
                     Open post
                   </MenuItem>
                 )}
-                <MenuItem icon={<DealsIcon className="h-4 w-4" />} href={`/deals?new=1&lead=${encodeURIComponent(lead.id)}`}>
+                <MenuItem icon={<DealsIcon className="h-4 w-4" />} href={`/pipeline?view=deals&new=1&lead=${encodeURIComponent(lead.id)}`}>
                   Create deal
                 </MenuItem>
                 <MenuItem icon={<ProposalsIcon className="h-4 w-4" />} href={`/proposals?new=1&lead=${encodeURIComponent(lead.id)}`}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
 import { FEED_KINDS, FEED_LABEL, FEED_PAGE, FEED_TABLES, dayKey, dayLabel, fetchFeedPage, parseKinds, type FeedItem, type FeedKind } from '@/lib/activity-page';
@@ -8,8 +8,9 @@ import { PageContainer, PageHeader } from '@/components/shell';
 import { Banner, Button, Chip, EmptyState, SkeletonRows } from '@/components/ui';
 import { ActivityIcon, FilterIcon, RefreshIcon } from '@/components/Icons';
 import FeedItemRow from '@/components/activity/FeedItemRow';
+import ReportsTabs from '@/components/analytics/ReportsTabs';
 
-function ActivityView() {
+export default function ActivityView() {
   const router = useRouter();
   const params = useSearchParams();
   const kinds = useMemo(() => parseKinds(params.get('type')), [params]);
@@ -95,10 +96,12 @@ function ActivityView() {
 
   const setKinds = (next: FeedKind[]) => {
     const q = new URLSearchParams(params.toString());
+    q.set('tab', 'activity');
     if (next.length === 0 || next.length === FEED_KINDS.length) q.delete('type');
     else q.set('type', next.join(','));
     const s = q.toString();
-    router.replace(s ? `/activity?${s}` : '/activity', { scroll: false });
+    // q keeps tab=activity, so the Reports page stays on this view.
+    router.replace(`/analytics?${s}`, { scroll: false });
   };
   const toggle = (k: FeedKind) => setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k]);
 
@@ -116,12 +119,15 @@ function ActivityView() {
   return (
     <PageContainer width="narrow">
       <PageHeader
-        title="Activity"
-        subtitle="A simple timeline of new leads, messages, replies, deals and tasks, newest first."
+        title="Reports"
+        subtitle="What happened: a simple timeline of new leads, messages, replies, deals and tasks, newest first."
         actions={
-          <Button variant="ghost" leftIcon={<RefreshIcon className="h-4 w-4" aria-hidden="true" />} onClick={() => void loadFirst()}>
-            Refresh
-          </Button>
+          <>
+            <ReportsTabs value="activity" />
+            <Button variant="ghost" leftIcon={<RefreshIcon className="h-4 w-4" aria-hidden="true" />} onClick={() => void loadFirst()}>
+              Refresh
+            </Button>
+          </>
         }
       />
 
@@ -181,13 +187,5 @@ function ActivityView() {
         </div>
       )}
     </PageContainer>
-  );
-}
-
-export default function ActivityPage() {
-  return (
-    <Suspense fallback={null}>
-      <ActivityView />
-    </Suspense>
   );
 }

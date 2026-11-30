@@ -31,6 +31,8 @@ import TimeBars from '@/components/analytics/TimeBars';
 import PerfTable from '@/components/analytics/PerfTable';
 import WhatWinsPanel, { WinsAnswer } from '@/components/analytics/WhatWinsPanel';
 import ShowDetails from '@/components/ShowDetails';
+import ReportsTabs from '@/components/analytics/ReportsTabs';
+import ActivityView from '@/components/activity/ActivityView';
 
 type By = 'source' | 'category';
 
@@ -184,10 +186,11 @@ function AnalyticsView() {
   return (
     <PageContainer>
       <PageHeader
-        title="Analytics"
-        subtitle="Plain answers about your leads, replies and wins."
+        title="Reports"
+        subtitle="What is working: plain answers about your leads, replies and wins."
         actions={
           <>
+            <ReportsTabs value="working" />
             <SegmentedControl
               label="Date range"
               value={String(range)}
@@ -472,10 +475,16 @@ function AnalyticsView() {
   );
 }
 
+// One page, two views: the charts (default) and the timeline (?tab=activity).
+function ReportsSwitcher() {
+  const tab = useSearchParams().get('tab');
+  return tab === 'activity' ? <ActivityView /> : <AnalyticsView />;
+}
+
 export default function AnalyticsPage() {
   return (
     <Suspense fallback={<PageContainer><Skeleton className="h-64 w-full" /></PageContainer>}>
-      <AnalyticsView />
+      <ReportsSwitcher />
     </Suspense>
   );
 }

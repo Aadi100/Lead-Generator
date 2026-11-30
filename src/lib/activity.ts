@@ -76,7 +76,7 @@ export async function fetchActivity(limit = 10): Promise<{ items: ActivityItem[]
       at: String(r.updated_at ?? r.opened_at ?? ''),
       title: `Deal: ${str(r.title) ?? 'Untitled'}`,
       detail: str(r.stage),
-      href: `/deals?deal=${r.id}`,
+      href: `/pipeline?view=deals&deal=${r.id}`,
     });
   }
 

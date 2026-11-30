@@ -7,7 +7,6 @@ import '@fontsource/fira-code/latin-400.css';
 import '@fontsource/fira-code/latin-500.css';
 import '@fontsource/fira-code/latin-600.css';
 import './globals.css';
-import { AuroraBackground } from '@/components/ui/Aurora';
 import ThemeProvider, { THEME_INIT_SCRIPT } from '@/components/theme/ThemeProvider';
 
 
@@ -38,7 +37,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="relative min-h-screen bg-transparent font-sans text-fg antialiased">
         <ThemeProvider>
-          <AuroraBackground />
           {children}
         </ThemeProvider>
       </body>

@@ -128,7 +128,7 @@ export function NotificationsBell() {
         <div>
           <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
             <p className="text-sm font-semibold text-fg">Latest activity</p>
-            <Link href="/activity" onClick={close} className="text-[13px] font-medium text-primary-text hover:underline">
+            <Link href="/analytics?tab=activity" onClick={close} className="text-[13px] font-medium text-primary-text hover:underline">
               View all
             </Link>
           </div>
@@ -313,7 +313,7 @@ export function QuickCreate({ pushToast }: { pushToast: (kind: 'success' | 'info
               icon={<DealsIcon className="h-4 w-4" />}
               onClick={() => {
                 close();
-                router.push('/deals?new=1');
+                router.push('/pipeline?view=deals&new=1');
               }}
             >
               New deal

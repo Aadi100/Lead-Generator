@@ -11,7 +11,6 @@ import { Button, Skeleton, ToastStack, type ToastItem } from './ui';
 import Sidebar from './shell/Sidebar';
 import Topbar from './shell/Topbar';
 import { BottomNav, MobileSheet } from './shell/MobileNav';
-import CommandPalette from './shell/CommandPalette';
 import SectionTabs from './shell/SectionTabs';
 import { activeItemFor } from './shell/nav';
 import { EMPTY_COUNTS, fetchBadgeCounts, REFRESH_COUNTS_EVENT, type BadgeCounts } from './shell/counts';
@@ -26,7 +25,6 @@ export type ShellContext = {
   claudeReady: boolean;
   counts: BadgeCounts;
   refreshCounts: () => Promise<void>;
-  openPalette: () => void;
 };
 
 const Ctx = createContext<ShellContext | null>(null);
@@ -41,7 +39,7 @@ const OFFLINE_AFTER_MS = 40_000;
 const RAIL_KEY = 'lr:sidebar';
 
 /**
- * Wraps every signed-in page: sidebar, top bar, phone tab bar, command palette, toasts and the pause banner.
+ * Wraps every signed-in page: sidebar, top bar, phone tab bar, toasts and the pause banner.
  * The active module comes from the URL (see shell/nav.ts), so pages do not need to say which one they are.
  * `active` is accepted for older callers and ignored.
  */
@@ -57,7 +55,6 @@ export default function AppShell({ children }: { active?: string; children: Reac
   const [live, setLive] = useState<LiveState>('connecting');
   const [pausing, setPausing] = useState(false);
   const [rail, setRail] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const countTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -175,18 +172,6 @@ export default function AppShell({ children }: { active?: string; children: Reac
     };
   }, [authed, refreshSending, refreshWorker, refreshCounts]);
 
-  // Ctrl/Cmd+K opens the command palette from anywhere.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((v) => !v);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
   const setPaused = useCallback(
     async (paused: boolean) => {
       setPausing(true);
@@ -209,11 +194,9 @@ export default function AppShell({ children }: { active?: string; children: Reac
     router.replace('/login');
   }, [router]);
 
-  const openPalette = useCallback(() => setPaletteOpen(true), []);
-
   const ctx = useMemo<ShellContext>(
-    () => ({ email, pushToast, sending, refreshSending, workerOnline: worker.online, claudeReady: worker.claude, counts, refreshCounts, openPalette }),
-    [email, pushToast, sending, refreshSending, worker.online, worker.claude, counts, refreshCounts, openPalette],
+    () => ({ email, pushToast, sending, refreshSending, workerOnline: worker.online, claudeReady: worker.claude, counts, refreshCounts }),
+    [email, pushToast, sending, refreshSending, worker.online, worker.claude, counts, refreshCounts],
   );
 
   const active = activeItemFor(pathname);
@@ -251,7 +234,6 @@ export default function AppShell({ children }: { active?: string; children: Reac
             email={email}
             worker={worker}
             live={live}
-            onOpenPalette={openPalette}
             onOpenSheet={() => setSheetOpen(true)}
             onSignOut={handleSignOut}
             pushToast={pushToast}
@@ -285,7 +267,6 @@ export default function AppShell({ children }: { active?: string; children: Reac
           onSignOut={handleSignOut}
           email={email}
         />
-        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} paused={sending.paused} onTogglePause={togglePause} pushToast={pushToast} />
         <ToastStack toasts={toasts} onDismiss={dismissToast} />
       </div>
     </Ctx.Provider>

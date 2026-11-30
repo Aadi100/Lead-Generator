@@ -80,7 +80,7 @@ What happens next:
 - **Drafts.** The worker writes a first email and follow-ups for good leads, but never sends them. Leads without an email get a short message you paste into the DM or bid.
 - **One-click send.** Open **Review & send** on a lead, edit the text, press **Send now**. Follow-ups go out on the days you set unless the person replies.
 - **Replies.** Replies are matched to the lead, sorted (interested, question, not interested, out of office, bounce), the lead moves to **Replied**, follow-ups stop, and "no thanks" or bounced addresses go on the do-not-contact list.
-- **Learning.** Your edits, thumbs and rewrite notes update the writing rules in Settings. Won, lost and ignored leads update the **Best match** score and the **Insights** page.
+- **Learning.** Your edits, thumbs and rewrite notes update the writing rules in Settings. Won, lost and ignored leads update the **Best match** score and the **Reports** page.
 
 Safety rules the worker always enforces: nothing is sent unless you pressed Send; one **Pause everything** switch; a daily limit and a gap between emails; no second email to the same address; suspicious leads need your confirmation; unsafe text (placeholders, AI wording, links to sites you do not own) is held; manual messages are never sent by the worker.
 

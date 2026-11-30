@@ -339,7 +339,7 @@ export default function ProposalEditor({ id }: { id: string }) {
               {STATUS_LABEL[eff]}
             </Badge>
             {saved.deal_id && (
-              <Link href={`/deals?deal=${saved.deal_id}`} className="text-sm text-primary-text hover:underline">
+              <Link href={`/pipeline?view=deals&deal=${saved.deal_id}`} className="text-sm text-primary-text hover:underline">
                 Open the deal
               </Link>
             )}

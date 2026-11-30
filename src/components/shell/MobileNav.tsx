@@ -4,19 +4,32 @@ import Link from 'next/link';
 import { MoreIcon, PauseIcon, PlayIcon, SignOutIcon } from '@/components/Icons';
 import { Button, CountBadge, Drawer, SegmentedControl, cx } from '@/components/ui';
 import { useTheme, type Theme } from '@/components/theme/ThemeProvider';
-import { areaFor, MOBILE_PRIMARY_IDS, NAV_AREAS, type NavArea } from './nav';
+import { activeItemFor, areaFor, MOBILE_PRIMARY_IDS, NAV_AREAS, type IconComp, type NavArea } from './nav';
+import { ALL_ITEMS } from './nav';
 import type { BadgeCounts } from './counts';
 import { WorkerStatus } from './WorkerStatus';
 import type { WorkerInfo } from './types';
 
 const PRIMARY = MOBILE_PRIMARY_IDS.map((id) => NAV_AREAS.find((a) => a.id === id)!).filter(Boolean);
 
+type SheetTile = { id: string; label: string; href: string; icon: IconComp; counts?: NavArea };
+
+/** Tiles in the "Menu" sheet: one per page. An area that holds several pages (More) is spread out into its pages. */
+const SHEET_TILES: SheetTile[] = NAV_AREAS.filter((a) => !(MOBILE_PRIMARY_IDS as readonly string[]).includes(a.id)).flatMap((a): SheetTile[] =>
+  a.itemIds.length > 1
+    ? a.itemIds
+        .map((id) => ALL_ITEMS.find((i) => i.id === id))
+        .filter((i): i is NonNullable<typeof i> => !!i)
+        .map((i) => ({ id: i.id, label: i.label, href: i.href, icon: i.icon }))
+    : [{ id: a.id, label: a.label, href: a.href, icon: a.icon, counts: a }],
+);
+
 function areaCount(area: NavArea, counts: BadgeCounts): number | null {
   const n = (area.badges ?? []).reduce((sum, k) => sum + (counts[k] || 0), 0);
   return n > 0 ? n : null;
 }
 
-/** Phone tab bar: Home, Leads, Messages, My work, and More (opens the sheet). Hidden from 768 px up. */
+/** Phone tab bar: Dashboard, Leads, Outbox, Pipeline, and More (opens the sheet). Hidden from 768 px up. */
 export function BottomNav({ pathname, counts, onMore, moreActive }: { pathname: string; counts: BadgeCounts; onMore: () => void; moreActive: boolean }) {
   const active = areaFor(pathname);
   const onPrimary = active ? PRIMARY.some((p) => p.id === active.id) : false;
@@ -78,8 +91,7 @@ export function MobileSheet({
   email: string;
 }) {
   const { theme, setTheme } = useTheme();
-  const active = areaFor(pathname);
-  const primaryIds = new Set<string>(MOBILE_PRIMARY_IDS);
+  const activeItem = activeItemFor(pathname);
   const themes: { id: Theme; label: string }[] = [
     { id: 'light', label: 'Light' },
     { id: 'dark', label: 'Dark' },
@@ -90,10 +102,10 @@ export function MobileSheet({
       <div className="space-y-5">
         <section aria-label="More">
           <ul className="grid grid-cols-3 gap-2">
-            {NAV_AREAS.filter((a) => !primaryIds.has(a.id)).map((item) => {
+            {SHEET_TILES.map((item) => {
               const Icon = item.icon;
-              const on = active?.id === item.id;
-              const n = areaCount(item, counts);
+              const on = activeItem?.id === item.id;
+              const n = item.counts ? areaCount(item.counts, counts) : null;
               return (
                 <li key={item.id}>
                   <Link
@@ -102,7 +114,7 @@ export function MobileSheet({
                     aria-current={on ? 'page' : undefined}
                     className={cx(
                       'btn relative flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-card border px-1.5 py-2 text-center text-[13px] font-medium transition-colors duration-fast',
-                      on ? (item.accent ? 'border-success-border bg-accent-soft text-accent-text' : 'border-primary-border bg-primary-soft text-primary-text') : 'border-border bg-surface text-fg hover:bg-surface-2',
+                      on ? 'border-primary-border bg-primary-soft text-primary-text' : 'border-border bg-surface text-fg hover:bg-surface-2',
                     )}
                   >
                     <Icon className="h-5 w-5" />

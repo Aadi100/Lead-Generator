@@ -14,5 +14,4 @@ export { Table, THead, Th, Tr, Td } from './Table';
 export { Popover, MenuItem, MenuLabel, MenuSeparator } from './Popover';
 export { Kbd, Divider, Avatar, RadarMark } from './Misc';
 export { Sparkline, MiniBars, FunnelChart, BarList } from './charts';
-export { AuroraBackground } from './Aurora';
 export { Stagger, Reveal, CountUp, Collapse, useBlip, usePresence, useSlider, prefersReducedMotion } from './Motion';

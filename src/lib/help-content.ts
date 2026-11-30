@@ -13,18 +13,16 @@ export const GETTING_STARTED: (HelpEntry & { step: number })[] = [
 ];
 
 export const MODULES: HelpEntry[] = [
-  { id: 'm-dashboard', title: 'Dashboard', body: 'Your day at a glance: what needs you today, new leads, messages to review, replies waiting and how things are going.', links: [{ label: 'Open', href: '/' }] },
+  { id: 'm-dashboard', title: 'Dashboard', body: 'Your day at a glance: what needs you today (tasks, drafts to review, replies waiting) and your newest leads.', links: [{ label: 'Open', href: '/' }] },
   { id: 'm-leads', title: 'Leads', body: 'Every lead found for you. Filter by status, search, open a lead to see the post, company details, messages and notes. Create a deal or a task straight from a lead.', links: [{ label: 'Open', href: '/leads' }] },
-  { id: 'm-pipeline', title: 'Pipeline', body: 'A board of your leads by stage: New, Pitched (message sent), Replied, Won and Lost. Drag a card, or use its Move to menu, to change its stage.', links: [{ label: 'Open', href: '/pipeline' }] },
+  { id: 'm-pipeline', title: 'Pipeline', body: 'Your leads by stage: New, Pitched (message sent), Replied, Won and Lost. Drag a card, or use its Move to menu, to change its stage. Switch to Deals list at the top to track paid work from first talk to done (value, cost, profit and stage).', links: [{ label: 'Open', href: '/pipeline' }] },
   { id: 'm-outbox', title: 'Outbox', body: 'Everything about messages: drafts to review, what is sending or scheduled, what was sent, replies you received and problems such as bounces.', links: [{ label: 'Open', href: '/outbox' }] },
   { id: 'm-tasks', title: 'Tasks', body: 'Your to-do list. Type something like "Call Sam tomorrow", pick a due date and link it to a lead or deal.', links: [{ label: 'Open', href: '/tasks' }] },
   { id: 'm-contacts', title: 'Contacts', body: 'People and companies built from enriched leads, with the best email, phone and social links, and every lead tied to them.', links: [{ label: 'Open', href: '/contacts' }] },
-  { id: 'm-deals', title: 'Deals', body: 'Track paid work from first talk to done: value, cost, profit and stage. View as a table or a board.', links: [{ label: 'Open', href: '/deals' }] },
-  { id: 'm-analytics', title: 'Analytics', body: 'How things are going over 7, 30 or 90 days: funnel, leads over time, where the best leads come from, and what the app has learned from your choices.', links: [{ label: 'Open', href: '/analytics' }] },
-  { id: 'm-activity', title: 'Activity', body: 'One feed of everything that happened: new leads, messages sent, replies, deals and finished tasks.', links: [{ label: 'Open', href: '/activity' }] },
+  { id: 'm-analytics', title: 'Reports', body: 'What is working: how things are going over 7, 30 or 90 days (funnel, leads over time, where the best leads come from, what the app has learned from your choices). Switch to What happened for one feed of new leads, messages sent, replies, deals and finished tasks.', links: [{ label: 'Open', href: '/analytics' }] },
   { id: 'm-sources', title: 'Sources', body: 'Where leads come from. Shows whether each place is working, what it found last, and lets you run one now. Open Show details for schedules and errors.', links: [{ label: 'Open', href: '/sources' }] },
   { id: 'm-capture', title: 'Capture', body: 'Save a lead from any web page in three steps: install the button, open a post you like, click it. Other ways to add a lead lets you paste text from a chat. You review items before they are saved.', links: [{ label: 'Open', href: '/capture' }] },
-  { id: 'm-settings', title: 'Settings', body: 'Your profile, targeting, email, inbox (so I can see replies), safety limits, alerts, keys, local business search, writing rules and appearance.', links: [{ label: 'Open', href: '/settings' }] },
+  { id: 'm-settings', title: 'Settings', body: 'Profile, email, AI writer and targeting are the main tabs. Everything else (writing rules, inbox for replies, safety limits, alerts, keys, local business search, proposals, appearance and data) is under Advanced.', links: [{ label: 'Open', href: '/settings' }] },
 ];
 
 export const GLOSSARY: HelpEntry[] = [
@@ -41,14 +39,10 @@ export const GLOSSARY: HelpEntry[] = [
 ];
 
 export const SHORTCUTS: { keys: string[]; action: string; where: string }[] = [
-  { keys: ['Ctrl', 'K'], action: 'Open the command palette (jump to any page, search leads, run actions)', where: 'Anywhere (use Cmd + K on Mac)' },
-  { keys: ['↑', '↓'], action: 'Move through results', where: 'Command palette' },
-  { keys: ['↵'], action: 'Open the highlighted result', where: 'Command palette' },
-  { keys: ['Esc'], action: 'Close the palette, a drawer, a dialog or a menu', where: 'Anywhere' },
+  { keys: ['Esc'], action: 'Close a drawer, a dialog or a menu', where: 'Anywhere' },
   { keys: ['←', '→'], action: 'Switch between tabs and toggles', where: 'Any tab row' },
   { keys: ['Home', 'End'], action: 'Jump to the first or last tab', where: 'Any tab row' },
   { keys: ['Tab'], action: 'Move to the next control (Shift + Tab goes back)', where: 'Anywhere' },
-  { keys: ['↵'], action: 'Apply a rewrite request', where: 'Message editor, rewrite box' },
 ];
 
 export const FAQ: HelpEntry[] = [

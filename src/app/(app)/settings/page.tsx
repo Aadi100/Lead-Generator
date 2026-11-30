@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { PageContainer, PageHeader } from '@/components/shell';
 import { Skeleton, cx } from '@/components/ui';
-import { SETTINGS_GROUPS, SETTINGS_TABS, parseSettingsTab, settingsHref, type SettingsTabId } from '@/lib/settings-nav';
+import { ADVANCED_SECTIONS, PRIMARY_TABS, SETTINGS_TABS, TOP_TABS, isPrimaryTab, parseSettingsTab, settingsHref, topTabOf, type AdvancedSectionId, type SettingsTabId } from '@/lib/settings-nav';
 import ProfileTab from '@/components/settings/ProfileTab';
 import TargetingTab from '@/components/settings/TargetingTab';
 import ConnectionsTab from '@/components/settings/ConnectionsTab';
@@ -119,21 +119,42 @@ function SetupStatus({ health }: { health: Partial<Record<SettingsTabId, Report>
   );
 }
 
+/** One collapsible block inside the Advanced tab. Its content loads only when opened. */
+function AdvancedSection({ id, label, blurb, open, onToggle, report }: { id: AdvancedSectionId; label: string; blurb: string; open: boolean; onToggle: () => void; report?: Report }) {
+  return (
+    <section id={`adv-${id}`} className="glass scroll-mt-20 rounded-card">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={`adv-body-${id}`}
+        className="ctl flex min-h-14 w-full items-center gap-3 rounded-card px-4 py-3 text-left sm:px-5"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-base font-semibold text-fg">{label}</span>
+          <span className="block text-sm text-fg-muted">{blurb}</span>
+        </span>
+        {report && <HealthChip health={report.health} label={report.label} />}
+        <ChevronIcon className={cx('h-4 w-4 shrink-0 text-fg-subtle transition-transform duration-base', !open && '-rotate-90')} />
+      </button>
+      {open && (
+        <div id={`adv-body-${id}`} className="space-y-4 border-t border-border px-4 pb-5 pt-4 sm:px-5">
+          {report && report.health !== 'ready' && <p className="text-sm text-fg-subtle">{report.note}</p>}
+          <Panel tab={id} />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function SettingsView() {
   const params = useSearchParams();
   const router = useRouter();
-  const tab = parseSettingsTab(params.get('tab'));
+  const parsed = parseSettingsTab(params.get('tab'));
+  const top = topTabOf(parsed);
   const health = useHealth();
   const activeRef = useRef<HTMLAnchorElement | null>(null);
-  const current = SETTINGS_TABS.find((t) => t.id === tab);
-  const label = current?.label ?? 'Settings';
-  const report = health[tab];
-  const groupOfTab = SETTINGS_GROUPS.find((g) => g.tabs.some((t) => t.id === tab))?.label ?? SETTINGS_GROUPS[0].label;
-  const [openGroup, setOpenGroup] = useState<string>(groupOfTab);
-  // Following a link into another section opens that section.
-  useEffect(() => {
-    setOpenGroup(groupOfTab);
-  }, [groupOfTab]);
+  const [openSections, setOpenSections] = useState<Set<AdvancedSectionId>>(new Set());
 
   // Older links use /settings#email: honour them once, then move to ?tab=.
   useEffect(() => {
@@ -142,10 +163,31 @@ function SettingsView() {
     if (h) router.replace(settingsHref(parseSettingsTab(h)), { scroll: false });
   }, [params, router]);
 
+  // A link such as /settings?tab=connections opens that section inside Advanced and scrolls to it.
+  useEffect(() => {
+    if (parsed === 'advanced' || isPrimaryTab(parsed)) return;
+    const id = parsed as AdvancedSectionId;
+    setOpenSections((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+    const t = window.setTimeout(() => document.getElementById(`adv-${id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+    return () => window.clearTimeout(t);
+  }, [parsed]);
+
   // Keep the active tab visible in the mobile strip.
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [tab]);
+  }, [top]);
+
+  const toggle = (id: AdvancedSectionId) =>
+    setOpenSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const primary = PRIMARY_TABS.find((t) => t.id === top);
+  const report = primary ? health[primary.id] : undefined;
+  const advancedTodo = ADVANCED_SECTIONS.filter((t) => health[t.id] && health[t.id]!.health !== 'ready').length;
 
   return (
     <PageContainer>
@@ -153,105 +195,55 @@ function SettingsView() {
 
       <SetupStatus health={health} />
 
-      <div className="grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
-        <nav aria-label="Settings sections" className="min-w-0 lg:sticky lg:top-20">
-          {/* Phone: pick a section, then one of its few pages. */}
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-2 lg:hidden">
-            {SETTINGS_GROUPS.map((g) => (
-              <button
-                key={g.label}
-                type="button"
-                onClick={() => setOpenGroup(g.label)}
-                aria-pressed={openGroup === g.label}
+      <nav aria-label="Settings tabs" className="mb-5 border-b border-border">
+        <div className="-mx-4 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          {TOP_TABS.map((t) => {
+            const on = t.id === top;
+            return (
+              <Link
+                key={t.id}
+                ref={on ? activeRef : undefined}
+                href={settingsHref(t.id)}
+                replace
+                scroll={false}
+                aria-current={on ? 'page' : undefined}
                 className={cx(
-                  'ctl min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-medium',
-                  openGroup === g.label ? 'border-primary-border bg-primary-soft text-primary-text' : 'border-border bg-surface text-fg-muted',
+                  'ctl relative inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3 text-sm font-medium transition-colors duration-fast',
+                  on ? 'text-primary-text' : 'text-fg-muted hover:text-fg',
                 )}
               >
-                {g.label}
-              </button>
-            ))}
-          </div>
-          <div className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-1 lg:hidden">
-            {SETTINGS_GROUPS.filter((g) => g.label === openGroup).flatMap((g) => g.tabs).map((t) => {
-              const on = t.id === tab;
-              return (
-                <Link
-                  key={t.id}
-                  ref={on ? activeRef : undefined}
-                  href={settingsHref(t.id)}
-                  replace
-                  scroll={false}
-                  aria-current={on ? 'page' : undefined}
-                  className={cx('ctl min-h-11 shrink-0 whitespace-nowrap rounded-ctl px-3 py-2 text-sm font-medium', on ? 'bg-primary-soft text-primary-text ring-1 ring-inset ring-primary-border' : 'text-fg-muted')}
-                >
-                  {t.label}
-                </Link>
-              );
-            })}
-          </div>
+                {t.label}
+                {t.id === 'advanced' && advancedTodo > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">{advancedTodo} to do</span>}
+                {t.id !== 'advanced' && health[t.id as SettingsTabId] && health[t.id as SettingsTabId]!.health !== 'ready' && (
+                  <span aria-label={health[t.id as SettingsTabId]!.label} className={cx('h-2 w-2 shrink-0 rounded-full', health[t.id as SettingsTabId]!.health === 'problem' ? 'bg-danger' : 'bg-warning')} />
+                )}
+                {on && <span aria-hidden="true" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" />}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
 
-          {/* Computer: sections open one at a time so the list stays short. */}
-          <div className="hidden space-y-1 lg:block">
-            {SETTINGS_GROUPS.map((g) => {
-              const isOpen = openGroup === g.label;
-              const todo = g.tabs.filter((t) => health[t.id] && health[t.id]!.health !== 'ready').length;
-              return (
-                <div key={g.label}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenGroup(isOpen ? '' : g.label)}
-                    aria-expanded={isOpen}
-                    className="ctl flex min-h-11 w-full items-center gap-2 rounded-ctl px-3 text-left text-sm font-semibold text-fg hover:bg-surface-2"
-                  >
-                    <span className="flex-1">{g.label}</span>
-                    {todo > 0 && <span className="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning">{todo} to do</span>}
-                    <ChevronIcon className={cx('h-4 w-4 text-fg-subtle transition-transform duration-base', !isOpen && '-rotate-90')} />
-                  </button>
-                  {isOpen && (
-                    <ul className="mb-2 mt-0.5 space-y-0.5 border-l border-border pl-2 ml-3">
-                      {g.tabs.map((t) => {
-                        const on = t.id === tab;
-                        const h = health[t.id];
-                        return (
-                          <li key={t.id}>
-                            <Link
-                              ref={on ? activeRef : undefined}
-                              href={settingsHref(t.id)}
-                              replace
-                              scroll={false}
-                              aria-current={on ? 'page' : undefined}
-                              className={cx(
-                                'ctl flex min-h-10 items-center rounded-ctl px-3 py-1.5 text-sm transition-colors duration-fast',
-                                on ? 'bg-primary-soft font-medium text-primary-text ring-1 ring-inset ring-primary-border' : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
-                              )}
-                            >
-                              <span className="min-w-0 flex-1 truncate">{t.label}</span>
-                              {h && h.health !== 'ready' && <span aria-label={h.label} title={h.label} className={cx('ml-2 h-2 w-2 shrink-0 rounded-full', h.health === 'problem' ? 'bg-danger' : 'bg-warning')} />}
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </nav>
-
+      {top === 'advanced' ? (
+        <div className="min-w-0 space-y-3">
+          <p className="px-1 text-sm text-fg-muted">Less common settings. Open a section to change it.</p>
+          {ADVANCED_SECTIONS.map((s) => (
+            <AdvancedSection key={s.id} id={s.id} label={s.label} blurb={s.blurb} open={openSections.has(s.id)} onToggle={() => toggle(s.id)} report={health[s.id]} />
+          ))}
+        </div>
+      ) : (
         <div className="min-w-0 space-y-4">
           <div className="px-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold text-fg">{label}</h2>
+              <h2 className="text-lg font-semibold text-fg">{primary?.label}</h2>
               {report && <HealthChip health={report.health} label={report.label} />}
             </div>
-            <p className="mt-1 text-sm text-fg-muted">{current?.blurb}</p>
+            <p className="mt-1 text-sm text-fg-muted">{primary?.blurb}</p>
             {report && report.health !== 'ready' && <p className="mt-1 text-sm text-fg-subtle">{report.note}</p>}
           </div>
-          <Panel key={tab} tab={tab} />
+          <Panel key={top} tab={top as SettingsTabId} />
         </div>
-      </div>
+      )}
     </PageContainer>
   );
 }

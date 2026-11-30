@@ -12,6 +12,7 @@ import { STAGE_HINT, computeKpis, dealsToCsv, downloadCsv, fetchDeals, fetchLead
 import ShowDetails from '@/components/ShowDetails';
 import DealDrawer from './DealDrawer';
 import DealsChart from './DealsChart';
+import PipelineViewSwitch from '@/components/pipeline/PipelineViewSwitch';
 
 const STAGE_TONE: Record<DealStage, Tone> = { talking: 'neutral', negotiating: 'info', agreed: 'primary', paid: 'accent', delivered: 'info', done: 'success', cancelled: 'neutral', disputed: 'danger' };
 
@@ -27,7 +28,7 @@ type DrawerState = { mode: 'new'; initial: DealInput | null } | { mode: 'edit'; 
 
 export default function DealsView() {
   const router = useRouter();
-  const pathname = usePathname() ?? '/deals';
+  const pathname = usePathname() ?? '/pipeline';
   const sp = useSearchParams();
   const { pushToast, refreshCounts } = useShell();
 
@@ -37,7 +38,8 @@ export default function DealsView() {
   const [dragId, setDragId] = useState<string | null>(null);
   const [overStage, setOverStage] = useState<DealStage | null>(null);
 
-  const view = sp.get('view') === 'board' ? 'board' : 'table';
+  // The deals list can show a table or a board. This is the "layout" setting (the page's own "view" picks Board or Deals list).
+  const view = sp.get('layout') === 'board' ? 'board' : 'table';
 
   const setParams = useCallback(
     (patch: Record<string, string | null>) => {
@@ -149,10 +151,11 @@ export default function DealsView() {
   return (
     <PageContainer>
       <PageHeader
-        title="Deals"
-        subtitle="Follow work you have agreed with clients, from first chat to paid."
+        title="Pipeline"
+        subtitle="Deals list: follow work you have agreed with clients, from first chat to paid."
         actions={
           <>
+            <PipelineViewSwitch value="deals" />
             <Button variant="ghost" onClick={exportCsv} disabled={!visible.length}>
               Export CSV
             </Button>
@@ -201,7 +204,7 @@ export default function DealsView() {
         <SegmentedControl
           label="View"
           value={view}
-          onChange={(v) => setParams({ view: v === 'table' ? null : v })}
+          onChange={(v) => setParams({ layout: v === 'table' ? null : v })}
           options={[
             { id: 'table', label: 'Table', icon: <ListIcon className="h-4 w-4" /> },
             { id: 'board', label: 'Board', icon: <GridIcon className="h-4 w-4" /> },
