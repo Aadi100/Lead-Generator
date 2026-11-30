@@ -163,7 +163,14 @@ mkdir -p "$N8N_DATA"; chown "$N8N_USER:$N8N_USER" "$N8N_DATA"; chmod 750 "$N8N_D
 
 # n8n.env: the encryption key is created once and kept forever (if it changed, saved credentials would stop working).
 # The address lines are rewritten on every run so adding N8N_DOMAIN later works.
-KEY_LINE="$(grep '^N8N_ENCRYPTION_KEY=' "$N8N_DATA/n8n.env" 2>/dev/null || true)"
+# n8n saves its key in $N8N_DATA/.n8n/config the first time it starts, and refuses to run if n8n.env differs.
+# So that saved key (if any) wins, then the one already in n8n.env, then a new one.
+KEY_LINE=""
+if [ -f "$N8N_DATA/.n8n/config" ]; then
+  k="$(node -p 'try{JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).encryptionKey||""}catch(e){""}' "$N8N_DATA/.n8n/config")"
+  [ -z "$k" ] || KEY_LINE="N8N_ENCRYPTION_KEY='$k'"
+fi
+[ -n "$KEY_LINE" ] || KEY_LINE="$(grep '^N8N_ENCRYPTION_KEY=' "$N8N_DATA/n8n.env" 2>/dev/null || true)"
 [ -n "$KEY_LINE" ] || KEY_LINE="N8N_ENCRYPTION_KEY='$(openssl rand -hex 24)'"
 (
   umask 077
